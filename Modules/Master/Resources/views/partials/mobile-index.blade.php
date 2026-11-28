@@ -229,10 +229,11 @@
             </div>
         </div>
     </template>
-    @if ($routeBase === 'customers' && isset($editingCustomer))
-        @include('master::customer.edit-overlay', ['data' => $editingCustomer])
-    @elseif ($routeBase === 'customers' && check_access('customers.edit'))
-        <div x-html="customerEditOverlayHtml"></div>
+    @if ($routeBase === 'customers' && (isset($editingCustomer) || check_access('customers.edit')))
+        {{-- Filled by setCustomerEditHtml(), never by x-html: x-html starts the injected form inside its own effect, so every
+             value the form's components read (the picked birth date) made it re-render the form from scratch. On
+             /customers/{id}/edit the server renders that customer's form here, and the next one opened replaces it. --}}
+        <div x-ref="customerEditHost">@if (isset($editingCustomer))@include('master::customer.edit-overlay', ['data' => $editingCustomer])@endif</div>
         <div x-show="customerEditLoading && customerEditOpen" x-cloak data-erp-modal role="dialog" aria-modal="true" aria-label="Memuat edit pelanggan" class="fixed inset-0 z-[120] flex flex-col justify-end lg:flex-row lg:justify-end">
             <div class="absolute inset-0 bg-black/70"></div>
             <div class="relative z-10 w-full md:max-w-lg lg:max-w-sm mx-auto lg:mx-0 bg-white shadow-2xl flex items-center justify-center min-h-40 rounded-t-3xl lg:rounded-none"><span class="text-sm font-medium text-gray-500">Memuat data pelanggan...</span></div>
@@ -269,7 +270,7 @@ function masterList(records, fields, routeBase, nameKey, subtitleFields, title, 
         customerEditOpen: initialEditOpen,
         customerEditPageUrl: initialEditUrl,
         customerEditReturnUrl: initialEditOpen ? createIndexUrl : `${window.location.pathname}${window.location.search}`,
-        customerEditOverlayHtml: '', customerEditLoading: false, customerEditRequestId: 0,
+        customerEditLoading: false, customerEditRequestId: 0,
         regionNames: {}, regionSearch: {}, regionOptions: {}, regionOpen: {}, regionDirection: {}, regionLoaded: {}, regionRequestId: {},
         get filtered() { if (this.mode === 'server') return this.records; const q = this.search.trim().toLocaleLowerCase('id'); return this.records.filter(record => Object.values(record).some(value => String(value ?? '').toLocaleLowerCase('id').includes(q))); },
         get visible() { return this.mode === 'server' ? this.filtered : this.filtered.slice(0, this.visibleCount); },
@@ -498,13 +499,17 @@ function masterList(records, fields, routeBase, nameKey, subtitleFields, title, 
             this.error = '';
             this.drawerOpen = true;
         },
+        // Replacing the host's content also removes the previous form; Alpine starts the new one outside any effect.
+        setCustomerEditHtml(html) {
+            this.$refs.customerEditHost.innerHTML = html;
+        },
         async openCustomerEdit(record) {
             const baseUrl = this.createIndexUrl.replace(/\/$/, '');
             const editUrl = `${baseUrl}/${encodeURIComponent(record.id)}/edit`;
             const editPath = new URL(editUrl, window.location.origin).pathname;
             this.customerEditReturnUrl = `${window.location.pathname}${window.location.search}`;
             this.customerEditPageUrl = editUrl;
-            this.customerEditOverlayHtml = '';
+            this.setCustomerEditHtml('');
             this.customerEditOpen = true;
             this.customerEditLoading = true;
             const requestId = ++this.customerEditRequestId;
@@ -515,7 +520,7 @@ function masterList(records, fields, routeBase, nameKey, subtitleFields, title, 
                 if (!response.ok || response.redirected) throw new Error('Form edit pelanggan gagal dimuat.');
                 const html = await response.text();
                 if (requestId !== this.customerEditRequestId || window.location.pathname !== editPath) return;
-                this.customerEditOverlayHtml = html;
+                this.setCustomerEditHtml(html);
                 this.$nextTick(() => window.initCustomerForms?.(document));
             } catch (error) {
                 if (requestId !== this.customerEditRequestId) return;
