@@ -142,6 +142,46 @@ final class PosBalancingTest extends TestCase
         $this->cancel($reversal)->assertUnprocessable();
     }
 
+    public function test_sale_shows_revenue_before_and_after_balancing(): void
+    {
+        $sale = $this->sale();
+        $this->getJson("/pos-balancing/sale/{$sale}")->assertOk()->assertJson(['pos_id' => $sale,
+            'original_revenue' => 77000, 'balancing_total' => 0, 'revenue' => 77000, 'can_balance' => true]);
+
+        $this->balance($sale, 5000)->assertCreated();
+        $this->getJson("/pos-balancing/sale/{$sale}")->assertJson(['original_revenue' => 77000, 'balancing_total' => 5000, 'revenue' => 82000]);
+
+        $old = $this->sale(date('Y-m-d', strtotime('-1 day')));
+        $draft = $this->sale(status: 'draft');
+        $elsewhere = $this->sale(branch: $this->makeBranch('LAIN'));
+        $this->actAsCashier();
+        $this->getJson("/pos-balancing/sale/{$old}")->assertOk()->assertJsonPath('can_balance', false);
+        $this->getJson("/pos-balancing/sale/{$draft}")->assertOk()->assertJsonPath('can_balance', false);
+        $this->getJson("/pos-balancing/sale/{$elsewhere}")->assertNotFound();
+
+        $role = $this->makeRole('Tanpa Akses');
+        $this->actAsRole($this->makeUser($role, [], [$this->branch]), $role);
+        $this->getJson("/pos-balancing/sale/{$sale}")->assertForbidden();
+    }
+
+    public function test_cashier_options_are_those_who_balanced_each_once(): void
+    {
+        $this->actAsCashier();
+        $cashier = auth()->id();
+        $sale = $this->sale();
+        $this->balance($sale, 5000)->assertCreated();
+        $this->balance($sale, -2000)->assertCreated();
+        $this->getJson('/pos-balancing/cashiers')->assertForbidden();
+
+        $this->actAsRole($this->makeUser(1, [], [$this->branch]), 1);
+        $url = "/pos-balancing/cashiers?branch_id={$this->branch}";
+        foreach ([$url, "{$url}&cashier_id=999999"] as $request) {
+            $this->assertSame([$cashier], array_column($this->getJson($request)->assertOk()->json('data'), 'user_id'));
+        }
+        $tomorrow = date('Y-m-d', strtotime('+1 day'));
+        $this->getJson("{$url}&from={$tomorrow}")->assertOk()->assertJsonPath('data', []);
+    }
+
     public function test_summary_counts_events_per_cashier(): void
     {
         $this->actAsCashier();

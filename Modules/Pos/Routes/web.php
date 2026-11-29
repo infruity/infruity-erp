@@ -31,6 +31,8 @@ Route::group(['prefix' => '/', 'middleware' => ['auth']], function () {
     Route::post('pos/save-transaction', [PosController::class, 'saveTransaction'])->name('pos.save-transaction');
     Route::get('pos-balancing', [PosBalancingController::class, 'index'])->name('pos-balancing.index');
     Route::get('pos-balancing/summary', [PosBalancingController::class, 'summary'])->name('pos-balancing.summary');
+    Route::get('pos-balancing/cashiers', [PosBalancingController::class, 'cashiers'])->name('pos-balancing.cashiers');
+    Route::get('pos-balancing/sale/{posId}', [PosBalancingController::class, 'sale'])->whereNumber('posId')->name('pos-balancing.sale');
     Route::post('pos-balancing', [PosBalancingController::class, 'store'])->name('pos-balancing.store');
     Route::post('pos-balancing/{id}/cancel', [PosBalancingController::class, 'cancel'])->whereNumber('id')->name('pos-balancing.cancel');
     Route::post('/pos/customers', [CustomerController::class, 'storeCustomer']);

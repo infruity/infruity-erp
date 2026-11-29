@@ -12,9 +12,21 @@ Semua endpoint memakai sesi login web. Kirim `Accept: application/json`, dan unt
 |---|---|
 | `pos.receipt` | membuat balancing nota hari ini, membatalkan buatan sendiri, melihat riwayat satu nota |
 | `pos-balancing.backdate` | balancing nota hari sebelumnya, membatalkan buatan orang lain (nota hari ini atau lama) |
-| `pos-balancing.index` | daftar semua balancing dan ringkasan |
+| `pos-balancing.index` | daftar semua balancing, ringkasan, dan daftar kasir |
 
 Administrator memiliki semuanya. Akun lain diberi dua hak `pos-balancing.*` lewat Akun Pengguna > Hak Akses.
+
+## GET `/pos-balancing/sale/{pos_id}`
+
+Omzet satu nota, untuk ditampilkan sebelum menyimpan. Hak: `pos.receipt` atau `pos-balancing.index`.
+
+```json
+{ "pos_id": 833, "invoice_number": "…", "sale_date": "2026-11-29", "status": "paid",
+  "original_revenue": 77000, "balancing_total": 5000, "revenue": 82000, "can_balance": true }
+```
+
+`original_revenue` = omzet tanpa ongkir sebelum balancing. `can_balance` = pengguna ini boleh menambah balancing pada
+nota ini (hak, status, dan tanggal); server tetap memeriksa lagi saat menyimpan. `404`: nota di luar cabang pengguna.
 
 ## POST `/pos-balancing`
 
@@ -53,6 +65,16 @@ Filter opsional: `from`, `to` (`Y-m-d`, **tanggal balancing dilakukan**), `branc
 Format paginator Laravel (`data`, `total`, `current_page`, …). Tiap baris: `id`, `pos_id`, `invoice_number`,
 `sale_date`, `branch_id`, `branch_name`, `amount`, `note`, `reversal_of_id`, `cancelled_by_id`, `created_by`,
 `created_by_name`, `created_at`. `amount` di daftar ini berupa string desimal.
+
+## GET `/pos-balancing/cashiers`
+
+Pilihan filter kasir: hanya yang **pernah melakukan balancing** (termasuk membatalkan) di cabang dan periode yang
+difilter, diurutkan menurut nama. Hak: `pos-balancing.index`. Filter: `from`, `to`, `branch_id`; `cashier_id` dan
+`pos_id` diabaikan.
+
+```json
+{ "data": [ { "user_id": 12, "name": "…" } ] }
+```
 
 ## GET `/pos-balancing/summary`
 

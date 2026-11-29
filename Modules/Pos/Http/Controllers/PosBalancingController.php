@@ -10,6 +10,7 @@ use Illuminate\Database\Query\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -118,6 +119,53 @@ class PosBalancingController extends Controller
             'data' => $row,
             'revenue' => $this->revenueAfter($sale->id),
         ], $status);
+    }
+
+    /** One sale's revenue before and after balancing, for the form shown before saving. */
+    public function sale(int $posId): JsonResponse
+    {
+        $this->authorizeAnyAccess(['pos-balancing.index', 'pos.receipt']);
+
+        $sale = PosModel::whereIn('branch_id', UserBranch::getUserBranch())->findOrFail($posId);
+
+        $original = (float) DB::table('pos_transaction')->where('id', $sale->id)
+            ->value(DB::raw(PosDiscount::revenueSql()));
+        $balancing = round((float) PosBalancing::where('pos_id', $sale->id)->sum('amount'), 2);
+        $date = substr((string) $sale->date, 0, 10);
+
+        return response()->json([
+            'pos_id' => (int) $sale->id,
+            'invoice_number' => $sale->invoice_number,
+            'sale_date' => $date,
+            'status' => $sale->status,
+            'original_revenue' => $original,
+            'balancing_total' => $balancing,
+            'revenue' => round($original + $balancing, 2),
+            // The same rules as saving one; saving still checks them again.
+            'can_balance' => RoleMenu::checkAccess('pos.receipt')
+                && in_array($sale->status, ['paid', 'debt'], true)
+                && ($date === now()->toDateString() || RoleMenu::checkAccess('pos-balancing.backdate')),
+        ]);
+    }
+
+    /** Who has balanced in the filtered branches and period: the options of the report's cashier filter. */
+    public function cashiers(Request $request): JsonResponse
+    {
+        $this->authorizeAccess('pos-balancing.index');
+
+        // Not narrowed by cashier or sale: choosing one must not empty the list of choices.
+        $filters = Arr::except($this->filters($request), ['cashier_id', 'pos_id']);
+
+        $cashiers = $this->rows($filters)
+            ->leftJoin('users as cashier', 'cashier.id_user', '=', 'balancing.created_by')
+            ->select('balancing.created_by', 'cashier.nm_user')
+            ->distinct()
+            ->orderBy('cashier.nm_user')->orderBy('balancing.created_by')
+            ->get();
+
+        return response()->json([
+            'data' => $cashiers->map(fn ($row) => ['user_id' => (int) $row->created_by, 'name' => $row->nm_user]),
+        ]);
     }
 
     /** The list of events. A cashier may read one sale's rows; the whole list needs the report permission. */
