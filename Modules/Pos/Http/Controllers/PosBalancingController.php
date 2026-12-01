@@ -7,6 +7,7 @@ use Modules\Master\Entities\UserBranch;
 use App\Support\PosDiscount;
 use App\Traits\HasAccessControl;
 use Illuminate\Database\Query\Builder;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
@@ -62,19 +63,33 @@ class PosBalancingController extends Controller
         $userId = (int) Auth::id();
         $mayBackdate = RoleMenu::checkAccess('pos-balancing.backdate');
 
+        try {
+            return $this->recordLocked($posId, $amount, $note, $key, $reversalOf, $branchIds, $userId, $mayBackdate);
+        } catch (UniqueConstraintViolationException $e) {
+            // The same key was saved at the same moment for another sale (or reversal), which the sale lock does not
+            // serialise. Read it again outside the failed transaction, where the other one's commit is visible.
+            $saved = PosBalancing::where('idempotency_key', $key)->first();
+            if (! $saved) {
+                throw $e;
+            }
+
+            return $this->replay($saved, $posId, $amount, $userId, $reversalOf);
+        }
+    }
+
+    private function recordLocked(int $posId, float $amount, string $note, string $key, ?int $reversalOf,
+        array $branchIds, int $userId, bool $mayBackdate): JsonResponse
+    {
         return DB::transaction(function () use ($posId, $amount, $note, $key, $reversalOf, $branchIds, $userId, $mayBackdate) {
-            // First statement of the transaction: two balancings of one sale run one after the other.
+            // First statement of the transaction: two balancings of one sale run one after the other. It is the only
+            // lock taken. Locking reads of pos_balancing rows that do not exist yet took gap locks, and two balancings
+            // of different sales then deadlocked on their inserts (reports/qa/balancing-2026-12-01.md, BAL-1).
+            // The plain reads below start their snapshot after this lock, so they see every earlier commit.
             $sale = PosModel::whereIn('branch_id', $branchIds)->lockForUpdate()->findOrFail($posId);
 
-            $saved = PosBalancing::where('idempotency_key', $key)->lockForUpdate()->first();
+            $saved = PosBalancing::where('idempotency_key', $key)->first();
             if ($saved) {
-                $same = $saved->created_by === $userId && $saved->pos_id === $posId
-                    && $saved->reversal_of_id === $reversalOf && abs($saved->amount - $amount) < 0.005;
-                if (! $same) {
-                    throw ValidationException::withMessages(['idempotency_key' => 'Kunci ini sudah dipakai untuk data lain.']);
-                }
-
-                return $this->saved($saved, $sale, 200);
+                return $this->replay($saved, $posId, $amount, $userId, $reversalOf);
             }
 
             if (! in_array($sale->status, ['paid', 'debt'], true)) {
@@ -83,7 +98,8 @@ class PosBalancingController extends Controller
             if (! $mayBackdate && substr((string) $sale->date, 0, 10) !== now()->toDateString()) {
                 throw ValidationException::withMessages(['pos_id' => 'Nota ini bukan nota hari ini. Balancing hanya dapat dilakukan oleh atasan.']);
             }
-            if ($reversalOf !== null && PosBalancing::where('reversal_of_id', $reversalOf)->lockForUpdate()->exists()) {
+            // A reversal belongs to the same sale, so a second cancellation waits for the sale lock and sees the first.
+            if ($reversalOf !== null && PosBalancing::where('reversal_of_id', $reversalOf)->exists()) {
                 throw ValidationException::withMessages(['pos_balancing' => 'Balancing ini sudah dibatalkan.']);
             }
             if ($this->revenueAfter($sale->id) + $amount < -0.005) {
@@ -99,8 +115,20 @@ class PosBalancingController extends Controller
                 'idempotency_key' => $key,
             ]);
 
-            return $this->saved($row->refresh(), $sale, 201);
+            return $this->saved($row->refresh(), 201);
         });
+    }
+
+    /** A key already saved: the same request again gets the saved row, anything else is refused. */
+    private function replay(PosBalancing $saved, int $posId, float $amount, int $userId, ?int $reversalOf): JsonResponse
+    {
+        $same = $saved->created_by === $userId && $saved->pos_id === $posId
+            && $saved->reversal_of_id === $reversalOf && abs($saved->amount - $amount) < 0.005;
+        if (! $same) {
+            throw ValidationException::withMessages(['idempotency_key' => 'Kunci ini sudah dipakai untuk data lain.']);
+        }
+
+        return $this->saved($saved, 200);
     }
 
     /** The sale's revenue including every balancing so far. */
@@ -109,15 +137,15 @@ class PosBalancingController extends Controller
         $revenue = (float) DB::table('pos_transaction')->where('id', $posId)
             ->value(DB::raw(PosDiscount::revenueSql()));
 
-        return $revenue + (float) PosBalancing::where('pos_id', $posId)->lockForUpdate()->get(['amount'])->sum('amount');
+        return $revenue + (float) PosBalancing::where('pos_id', $posId)->sum('amount');
     }
 
-    private function saved(PosBalancing $row, PosModel $sale, int $status): JsonResponse
+    private function saved(PosBalancing $row, int $status): JsonResponse
     {
         return response()->json([
             'success' => true,
             'data' => $row,
-            'revenue' => $this->revenueAfter($sale->id),
+            'revenue' => $this->revenueAfter($row->pos_id),
         ], $status);
     }
 
