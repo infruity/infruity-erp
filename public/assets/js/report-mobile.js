@@ -206,6 +206,12 @@
                 }
                 return [{ label: 'TOTAL', value: this.rupiah(total('grand_total')), info: config.type === 'loss' }];
             },
+            // POS balancing corrects a sale, not a product, so the profit report leaves it out and only notes it.
+            get balancingNote() {
+                const amount = config.type === 'profit' ? Number(this.totals.balancing_total) || 0 : 0;
+                if (Math.abs(amount) < 0.5) return '';
+                return `Belum termasuk balancing POS: ${amount > 0 ? '+' : '-'} ${formatMoney(amount)}`;
+            },
             rowTitle(row) {
                 if (this.groupBy === 'date') return this.timeGroup === 'weekly' ? `${fullDateLabel(row.period_start)} - ${fullDateLabel(nextDay(row.period_start))}` : fullDateLabel(row.period_start);
                 return plainText(config.type === 'shipping' ? row.courier_name : row.name) || 'Tanpa Nama';

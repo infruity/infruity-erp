@@ -57,6 +57,19 @@ class ReportController extends Controller
         abort_unless(\App\Models\RoleMenu::currentRoleId() === 1, 403);
     }
 
+    /**
+     * POS balancing of the period and branch, which the line-based profit report leaves out: balancing belongs to a
+     * sale, not to a product. The report shows it as a note so its total can be matched with the dashboard.
+     * The product search does not apply.
+     */
+    private function balancingLeftOut(Request $request, string $startDate, string $endDate): float
+    {
+        $query = \App\Support\PosBalancingRevenue::salesInPeriod($startDate, $endDate);
+        $this->scopeReportBranch($query, $request, 'sale.branch_id');
+
+        return round((float) $query->sum('balancing.amount'), 2);
+    }
+
     private function applyReportSearch($query, Request $request, array $nameColumns, ?string $dateColumn = null): void
     {
         $searchValue = trim((string) data_get($request->input('search'), 'value', ''));
@@ -695,6 +708,7 @@ class ReportController extends Controller
                 'grand_total_hpp' => '- Rp ' . number_format($grandTotalHpp, 0, ',', '.'),
                 'grand_total_laba' => 'Rp ' . number_format($grandTotalLaba, 0, ',', '.'),
                 'laba_percentage' => number_format($labaPercentage, 1, ',', '.') . '%',
+                'balancing_total' => $this->balancingLeftOut($request, $startDate, $endDate),
             ]);
         }
 

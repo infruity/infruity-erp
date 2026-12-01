@@ -95,6 +95,28 @@ final class PosBalancingTest extends TestCase
         }
     }
 
+    public function test_profit_report_leaves_balancing_out_and_notes_it(): void
+    {
+        $sale = $this->sale();
+        $this->balance($sale, 5000)->assertCreated();
+        $this->balance($sale, -2000)->assertCreated();
+        $elsewhere = $this->sale(branch: $this->makeBranch('LAIN'));
+        $this->balance($elsewhere, 9000)->assertCreated();   // another branch: not in this branch's note
+
+        $day = date('Y-m-d');
+        $query = "start_date={$day}&end_date={$day}&branch_id={$this->branch}&start=0&length=50";
+
+        $byProduct = $this->getJson("/report-profit-revenue/data?draw=1&{$query}")->assertOk();
+        $this->assertSame('Rp 77.000', $byProduct->json('grand_total_pendapatan'));   // the lines, unchanged
+        $this->assertEquals(3000, $byProduct->json('balancing_total'));
+
+        $byDate = $this->getJson("/reports/mobile/profit/dates?{$query}")->assertOk();
+        $this->assertSame('Rp 77.000', $byDate->json('grand_total_pendapatan'));
+        $this->assertEquals(3000, $byDate->json('balancing_total'));
+
+        $this->assertArrayNotHasKey('balancing_total', $this->getJson("/reports/mobile/sales/dates?{$query}")->assertOk()->json());
+    }
+
     public function test_a_repeated_key_is_saved_once(): void
     {
         $sale = $this->sale();
