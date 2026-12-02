@@ -16,7 +16,7 @@ class MobileReportController extends Controller
     private function scopeBranch($query, string $column, string $requested): void
     {
         $allowed = array_map('intval', UserBranch::getUserBranch());
-        $isAdmin = \App\Models\RoleMenu::currentRoleId() === 1;
+        $isAdmin = \Modules\Master\Entities\UserBranch::seesAllBranches();
         if ($requested === 'null') {
             abort_unless($isAdmin, 403);
             $query->whereNull($column);
