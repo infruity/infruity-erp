@@ -36,7 +36,6 @@
                             <div x-show="branchOpen" x-cloak class="transfer-branch-menu" aria-label="Pilihan cabang asal"><template x-for="branch in branches" :key="branch.id"><button type="button" @click="changeBranch(branch.id)" :class="String(branch.id) === String(branchId) ? 'is-selected' : ''"><span x-text="branch.name"></span><span class="transfer-branch-dot" x-show="String(branch.id) === String(branchId)" aria-hidden="true"></span></button></template></div>
                         </div>
                     </template>
-                    <p class="transfer-stock" style="margin-bottom:8px" x-show="branches.length === 1">Dikirim dari: <strong x-text="branchName"></strong></p>
                 @endif
                 <div class="transfer-field-label transfer-card-label"><span>{{ $receiving ? 'Asal Pengiriman' : 'Tujuan Pengiriman' }} @if (!$readOnly && !$receiving)<span class="transfer-required">*</span>@endif</span><small x-show="readOnly || receiving" x-text="invoiceNumber"></small></div>
                 @if ($receiving || $readOnly)
