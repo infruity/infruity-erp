@@ -49,6 +49,7 @@
             <file>./tests/Feature/ProductVariantBranchPricesTest.php</file>
             <file>./tests/Feature/PositionNameOnlyFormTest.php</file>
             <file>./tests/Feature/BranchScopeAndPermissionGapsTest.php</file>
+            <file>./tests/Feature/AdminBoundToBranchTest.php</file>
             <file>./tests/Feature/ServiceProductTest.php</file>
             <file>./tests/Feature/SecurityHardeningTest.php</file>
             <file>./tests/Feature/PosDiscountTypeTest.php</file>

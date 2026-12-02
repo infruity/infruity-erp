@@ -37,7 +37,7 @@ class ReportController extends Controller
     {
         $requested = (string) $request->input($parameter, 'all');
         $allowed = array_map('intval', UserBranch::getUserBranch());
-        $isAdmin = \App\Models\RoleMenu::currentRoleId() === 1;
+        $isAdmin = \Modules\Master\Entities\UserBranch::seesAllBranches();
 
         if ($requested === 'null') {
             abort_unless($isAdmin, 403);
@@ -54,7 +54,7 @@ class ReportController extends Controller
     {
         $this->authorizeAccess($permission);
         // Stored procedures aggregate all branches before PHP can filter them.
-        abort_unless(\App\Models\RoleMenu::currentRoleId() === 1, 403);
+        abort_unless(\Modules\Master\Entities\UserBranch::seesAllBranches(), 403);
     }
 
     private function applyReportSearch($query, Request $request, array $nameColumns, ?string $dateColumn = null): void

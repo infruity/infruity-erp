@@ -22,7 +22,7 @@ class Branch extends Model
     {
         static::addGlobalScope('userBranch', function ($query) {
             if (auth()->check()) {
-                if (RoleMenu::currentRoleId() !== 1) {
+                if (! \Modules\Master\Entities\UserBranch::isUnrestricted()) {
                     $userId = auth()->id();
                     $query->whereHas('users', function ($q) use ($userId) {
                         $q->where('users.id_user', $userId);
