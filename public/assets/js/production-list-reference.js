@@ -82,7 +82,7 @@
   const copy=row.querySelector('.production-copy');
   if(copy&&!copy.querySelector('.production-reference-time')){
    const stamp=row.querySelector('td:nth-child(3) span');
-   const time=document.createElement('span');time.className='production-reference-time';time.setAttribute('aria-label','Waktu dibuat');const branch=row.querySelector('td:nth-child(3) .badge')?.textContent.trim();time.textContent=recordedTime(stamp?.textContent.trim())+(branch?' · '+branch:'');copy.append(time);
+   const time=document.createElement('span');time.className='production-reference-time';time.setAttribute('aria-label','Waktu dibuat');time.textContent=recordedTime(stamp?.textContent.trim());copy.append(time);
   }
   const status=row.querySelector('.production-status');
   if(status){const label=[...status.classList].map(statusLabel).find(Boolean);if(label)status.textContent=label;}
