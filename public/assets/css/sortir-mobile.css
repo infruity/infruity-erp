@@ -42,6 +42,8 @@ body:has(.sortir-list-page) main > .animate-fade-in-up { animation:none; }
 .sortir-dialog-close { display:flex; width:32px; height:32px; flex:none; align-items:center; justify-content:center; border:0; border-radius:50%; background:#f3f4f6; color:#6b7280; cursor:pointer; transition:background-color .15s, color .15s; }
 .sortir-dialog-close:hover { background:#e5e7eb; color:#374151; }
 .sortir-dialog-close i { font-size:14px; }
+/* The branch sits under the title, as on the production popup. */
+.sortir-detail-address { margin:-22px 24px 24px; overflow:hidden; color:#9ca3af; font-size:11px; font-weight:500; line-height:16.5px; text-overflow:ellipsis; white-space:nowrap; }
 .sortir-detail-body { display:flex; flex-direction:column; gap:20px; padding:0 24px 24px; font-size:14px; }
 .sortir-detail-fact { display:flex; align-items:center; gap:12px; }
 .sortir-detail-icon { display:flex; width:40px; height:40px; flex:none; align-items:center; justify-content:center; border-radius:12px; background:#ecfdf5; color:#0b595b; border:1px solid rgba(167,243,208,.8); box-shadow:0 1px 2px rgba(0,0,0,.03); }
@@ -50,15 +52,6 @@ body:has(.sortir-list-page) main > .animate-fade-in-up { animation:none; }
 .sortir-detail-main { font-size:14px; font-weight:700; color:#1f2937; line-height:1.375; }
 .sortir-detail-staff { font-size:12px; }
 .sortir-detail-sub { font-size:11px; font-weight:500; color:#9ca3af; margin-top:2px; line-height:1.3; }
-.sortir-detail-actions { display:flex; width:100%; border-top:1px solid #f3f4f6; background:#fff; }
-.sortir-detail-action { display:flex; align-items:center; justify-content:center; gap:8px; flex:1; padding:16px 8px; font-size:14px; font-weight:600; text-decoration:none; cursor:pointer; border:0; background:transparent; transition:background-color .15s; }
-.sortir-detail-edit { color:#0b595b; }
-.sortir-detail-edit:hover { background:#ecfdf5; }
-.sortir-detail-edit i { font-size:16px; }
-.sortir-detail-divider { width:1px; background:#f3f4f6; flex:none; }
-.sortir-detail-delete { color:#ef4444; }
-.sortir-detail-delete:hover { background:#fef2f2; }
-.sortir-detail-delete i { font-size:16px; }
 .sortir-list-page button:focus-visible, .sortir-list-page a:focus-visible, .sortir-overlay button:focus-visible, .sortir-overlay a:focus-visible { outline:2px solid #0b595b; outline-offset:2px; }
 .sortir-overlay button:disabled { opacity:.6; cursor:wait; }
 @media (max-width:767.98px) {
@@ -98,3 +91,16 @@ body:has(.sortir-list-page) main > .animate-fade-in-up { animation:none; }
     body.erp-ui #sortir-filter-sheet .erp-filter-sheet__footer { background:rgba(249,250,251,.7); }
     body.erp-ui #sortir-filter-sheet#sortir-filter-sheet [x-show="!calendarOpen"] :is(label, span).uppercase { font-weight:600 !important; line-height:15px !important; }
 }
+.sortir-detail-actions { display:flex; width:100%; gap:12px; padding:0 24px 24px; background:#fff; }
+.sortir-detail-action { display:flex; height:44px; flex:1; align-items:center; justify-content:center; border:1px solid #0b595b; border-radius:12px; background:#0b595b; color:#fff; font-size:14px; font-weight:600; text-decoration:none; cursor:pointer; }
+.sortir-detail-action:hover { background:#08484a; color:#fff; text-decoration:none; }
+.sortir-detail-action.is-secondary { background:#fff; color:#0b595b; }
+.sortir-detail-delete { border-color:#fecaca; background:#fff; color:#ef4444; }
+.sortir-detail-delete:hover { background:#fef2f2; color:#ef4444; }
+.sortir-swipe { position:relative; flex:none; overflow:hidden; }
+.sortir-swipe-delete { position:absolute; top:0; right:0; bottom:0; display:flex; width:72px; flex-direction:column; align-items:center; justify-content:center; gap:2px; border:0; background:#ef4444; color:#fff; font-size:16px; cursor:pointer; }
+.sortir-swipe-delete span { font-size:10px; font-weight:700; }
+.sortir-swipe .sortir-row { position:relative; z-index:1; touch-action:pan-y; user-select:none; transition:transform .2s ease-out; }
+.sortir-swipe .sortir-row.is-swiped { transform:translateX(-72px); }
+@media (max-width:1279px) { .sortir-detail-delete, .sortir-detail-actions.is-delete-only { display:none !important; } }
+@media (min-width:1280px) { .sortir-swipe-delete { display:none !important; } }

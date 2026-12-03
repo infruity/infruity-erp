@@ -17,8 +17,9 @@
             'indexUrl' => route('sortir.index'),
         ];
     @endphp
+    @php($viewOnly = ! empty($sortirViewOnly))
     @include('transaction::sortir.segment.styles')
-    <div class="sortir-form" x-data="sortirForm(@js($sortirConfig))" @keydown.escape.window="branchOpen = false; confirmModalOpen = false">
+    <div class="sortir-form {{ $viewOnly ? 'is-view-only' : '' }}" x-data="sortirForm(@js($sortirConfig))" @keydown.escape.window="branchOpen = false; confirmModalOpen = false">
         <div class="sortir-canvas">
             <div class="sortir-canvas-head">
                 <a href="{{ route('sortir.index') }}" class="sortir-desktop-back" aria-label="Kembali ke daftar sortir">
@@ -26,8 +27,8 @@
                     <span>Kembali</span>
                 </a>
             </div>
-            <section class="sortir-branch-card" aria-label="Cabang sortir">
-                <label class="sortir-field-label" id="sortir-branch-label">Cabang <span class="sortir-required">*</span></label>
+            <section class="sortir-branch-card" aria-label="Cabang sortir"@if($viewOnly) inert @endif>
+                <label class="sortir-field-label" id="sortir-branch-label">Cabang @unless($viewOnly)<span class="sortir-required">*</span>@endunless</label>
                 <div class="sortir-branch-picker" @click.outside="branchOpen = false" @keydown.escape.stop="branchOpen = false">
                     <button type="button" class="sortir-branch-trigger" @click="branchOpen = !branchOpen" :disabled="branches.length < 2 || saving"
                         aria-labelledby="sortir-branch-label" aria-haspopup="true" :aria-expanded="branchOpen">
@@ -43,7 +44,7 @@
                     </div>
                 </div>
                 <p class="sortir-error" x-show="!branches.length" x-cloak>Tidak ada cabang yang dapat diakses. Hubungi administrator.</p>
-                @isset($data)
+                @if(isset($data) && ! $viewOnly)
                 <details class="sortir-metadata">
                     <summary>Detail transaksi <span x-text="invoiceNumber"></span><i class="ph ph-caret-down" aria-hidden="true"></i></summary>
                     <div class="sortir-metadata-fields">
@@ -51,10 +52,10 @@
                         <div><label for="sortir-invoice">Nomor Faktur</label><input id="sortir-invoice" name="invoice_number" type="text" :value="invoiceNumber" readonly></div>
                     </div>
                 </details>
-                @endisset
+                @endif
             </section>
             <section class="sortir-items-card" aria-label="Daftar item sortir">
-                <div class="sortir-items-header"><h1>Daftar Item Sortir</h1><button type="button" class="sortir-add-button" @click="openAddModal()" :disabled="saving || !branchId">+ Tambah</button></div>
+                <div class="sortir-items-header"><h1>Daftar Item Sortir</h1>@unless($viewOnly)<button type="button" class="sortir-add-button" @click="openAddModal()" :disabled="saving || !branchId">+ Tambah</button>@endunless</div>
                 @include('transaction::sortir.segment.cart')
             </section>
         </div>
