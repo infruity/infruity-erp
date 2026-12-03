@@ -5,6 +5,7 @@
             filters: {status: 'all', branch: 'all', start: '', end: ''},
             filterOpen: false,
             selected: null, detailOpen: false, documentOpen: false, deleting: false, returnFocus: null,
+            swipedId: null, swipeStart: null, swipedAt: 0,
             init() { this.load(); },
             money(value) { return 'Rp ' + Number(value || 0).toLocaleString('id-ID', {maximumFractionDigits: 2}); },
             statusLabel(status) { return ({temp:'Pending',draft:'Pending',pending:'Dalam Perjalanan',proses:'Sedang Diperiksa',selesai:'Sudah Diterima'})[status] || status; },
@@ -41,6 +42,23 @@
                 this.$dispatch('erp-filter-open', {id: 'transfer', values: {...this.filters}});
             },
             closeFilter() { this.filterOpen = false; },
+            // Below 1280px a row is swiped left to reveal "Hapus"; wider screens keep it in the popup.
+            swipeDown(row, event) { this.swipeStart = row.can_delete && !root.matchMedia?.('(min-width: 1280px)').matches ? {id: row.id, x: event.clientX, y: event.clientY} : null; },
+            swipeMove(event) {
+                if (!this.swipeStart) return;
+                const dx = event.clientX - this.swipeStart.x;
+                if (Math.abs(dx) < 35 || Math.abs(dx) < Math.abs(event.clientY - this.swipeStart.y)) return;
+                this.swipedId = dx < 0 ? this.swipeStart.id : null;
+                this.swipedAt = Date.now();
+            },
+            swipeUp() { this.swipeStart = null; },
+            tapRow(row, event) {
+                // The click that ends a swipe, or a tap while a row is open, must not open the popup.
+                if (Date.now() - this.swipedAt < 400) return;
+                if (this.swipedId !== null) { this.swipedId = null; return; }
+                this.openDetail(row, event);
+            },
+            deleteRow(row) { this.swipedId = null; this.selected = row; return this.deleteSelected(); },
             openDetail(row, event) {
                 this.returnFocus = event?.currentTarget || null; this.selected = row; this.documentOpen = false; this.detailOpen = true;
                 this.$nextTick(() => document.getElementById('transfer-detail-dialog')?.focus());
@@ -101,7 +119,7 @@
             async deleteSelected() {
                 const row = this.selected;
                 if (!row?.can_delete || this.deleting) return;
-                const decision = await Swal.fire({title:'Hapus pengiriman?',text:'Transaksi ' + row.invoice_number + ' akan dihapus.',icon:'warning',showCancelButton:true,confirmButtonText:'Hapus',cancelButtonText:'Batal',confirmButtonColor:'#dc2626'});
+                const decision = await Swal.fire({title:'Hapus pengiriman?',text:'Transaksi ' + row.invoice_number + ' akan dihapus.' + (row.status === 'selesai' ? ' Barang sudah diterima: stok kedua cabang akan dihitung ulang.' : ''),icon:'warning',showCancelButton:true,confirmButtonText:'Hapus',cancelButtonText:'Batal',confirmButtonColor:'#dc2626'});
                 if (!decision.isConfirmed) return;
                 this.deleting = true;
                 try {

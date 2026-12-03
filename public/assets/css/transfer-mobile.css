@@ -202,3 +202,14 @@ body.erp-ui #transfer-filter-sheet#transfer-filter-sheet [x-show="!calendarOpen"
 .transfer-pop-from-out { opacity:0; transform:translateY(8px) scale(.95); }
 .transfer-pop-to { opacity:1; transform:translateY(0) scale(1); }
 body:has(.transfer-dialog.is-document) .transfer-backdrop { display:none; }
+.transfer-shipment-dialog .transfer-detail-actions { gap:12px; border-top:0; padding:0 16px 16px; background:#fff; }
+.transfer-shipment-dialog .transfer-detail-actions > * { min-height:44px; border:1px solid #0b595b; border-radius:12px; text-decoration:none; }
+.transfer-shipment-dialog .transfer-detail-actions > .transfer-danger { border:1px solid #fecaca; }
+.transfer-swipe { position:relative; flex:none; overflow:hidden; }
+.transfer-swipe-delete { position:absolute; top:0; right:0; bottom:0; display:flex; width:72px; flex-direction:column; align-items:center; justify-content:center; gap:2px; border:0; background:#ef4444; color:#fff; font-size:16px; cursor:pointer; }
+.transfer-swipe-delete span { font-size:10px; font-weight:700; }
+.transfer-swipe .transfer-row { position:relative; z-index:1; touch-action:pan-y; user-select:none; transition:transform .2s ease-out; }
+.transfer-swipe .transfer-row.has-deficit { background:#fffefa; }
+.transfer-swipe .transfer-row.is-swiped { transform:translateX(-72px); }
+@media (max-width:1279px) { .transfer-shipment-dialog .transfer-detail-actions > .transfer-danger, .transfer-shipment-dialog .transfer-detail-actions.is-delete-only { display:none !important; } }
+@media (min-width:1280px) { .transfer-swipe-delete { display:none !important; } }

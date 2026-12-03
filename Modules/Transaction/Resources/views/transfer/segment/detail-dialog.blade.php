@@ -28,11 +28,11 @@
                         <p class="transfer-document-received" x-show="selected.received_at" x-text="'Diterima: ' + dateLabel(selected.received_at)"></p>
                     </div>
                     <div class="transfer-shipment-primary transfer-no-print" x-show="!documentOpen && selected.can_show && (selected.can_receive || selected.status === 'selesai' || @js($receiving))">
-                        <a :href="selected.show_url" x-text="selected.can_receive ? 'Terima Barang' : 'View'"></a>
+                        <a :href="selected.show_url" x-text="selected.can_receive ? 'Terima Barang' : 'Lihat'"></a>
                     </div>
-                    <div class="transfer-detail-actions transfer-no-print" x-show="!documentOpen && selected.status !== 'selesai' && (selected.can_edit || selected.can_delete)">
-                        <a x-show="selected.can_edit" :href="selected.edit_url"><i class="ph-bold ph-pencil-simple" aria-hidden="true"></i>Edit</a>
-                        <button type="button" x-show="selected.can_delete" class="transfer-danger" @click="deleteSelected()" :disabled="deleting"><i class="ph-bold ph-trash" aria-hidden="true"></i><span x-text="deleting ? 'Menghapus...' : 'Hapus'"></span></button>
+                    <div class="transfer-detail-actions transfer-no-print" :class="selected.can_edit ? '' : 'is-delete-only'" x-show="!documentOpen && (selected.can_edit || selected.can_delete)">
+                        <a x-show="selected.can_edit" :href="selected.edit_url">Edit</a>
+                        <button type="button" x-show="selected.can_delete" class="transfer-danger" @click="deleteSelected()" :disabled="deleting"><span x-text="deleting ? 'Menghapus...' : 'Hapus'"></span></button>
                     </div>
                     <div class="transfer-document-actions transfer-no-print" x-show="documentOpen"><button type="button" @click="closeDocument()">Kembali</button><button type="button" class="is-primary" @click="printDocument()"><i class="ph-bold ph-printer" aria-hidden="true"></i>Cetak Surat Jalan</button></div>
                 </div>

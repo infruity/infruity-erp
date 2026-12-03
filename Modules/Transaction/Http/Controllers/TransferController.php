@@ -1,6 +1,7 @@
 <?php
 namespace Modules\Transaction\Http\Controllers;
 
+use App\Models\RoleMenu;
 use App\Support\StockLock;
 use App\Support\PosDiscount;
 use App\Support\Like;
@@ -195,29 +196,57 @@ class TransferController extends Controller
     {
         $this->authorizeAccess('transfer-pengirim.destroy');
 
-        try {
-            DB::beginTransaction();
-            $pos = Transfer::where('created_by', Auth::id())
-                ->whereIn('branch_id', UserBranch::getUserBranch())
-                ->whereIn('status', ['temp', 'draft', 'pending', 'proses'])->findOrFail($id);
-            $pos->delete();
-            TransferDetail::where('transfer_id', $id)->delete();
-            DB::commit();
-            return response()->json([
-                'success' => true,
-                'message' => 'Data berhasil dihapus.',
-            ]);
-        } catch (\Exception $e) {
-            DB::rollback();
-            if ($e instanceof \Symfony\Component\HttpKernel\Exception\HttpExceptionInterface
-                || $e instanceof \Illuminate\Database\Eloquent\ModelNotFoundException
-                || $e instanceof \Illuminate\Validation\ValidationException) {
-                throw $e;
+        // A received transfer changed the stock of both branches, so both are held while it is removed.
+        $branches = Transfer::whereKey($id)->first(['branch_id', 'branch_destination_id']);
+
+        return StockLock::during([$branches?->branch_id, $branches?->branch_destination_id], function () use ($id) {
+            try {
+                DB::beginTransaction();
+                $isAdmin = RoleMenu::actingAsAdministrator();
+                $pos = Transfer::whereIn('branch_id', UserBranch::getUserBranch())
+                    ->where(function ($query) use ($isAdmin) {
+                        $query->where(fn ($open) => $open->where('created_by', Auth::id())
+                            ->whereIn('status', ['temp', 'draft', 'pending', 'proses']));
+                        if ($isAdmin) {
+                            $query->orWhere('status', 'selesai');
+                        }
+                    })
+                    ->lockForUpdate()->findOrFail($id);
+                if ($pos->status === 'selesai') {
+                    $this->assertReceivedStockStillThere($pos);
+                }
+                TransferDetailCorrection::whereIn('transfer_detail_id', TransferDetail::where('transfer_id', $id)->pluck('id'))->delete();
+                TransferDetail::where('transfer_id', $id)->delete();
+                $pos->delete();
+                DB::commit();
+                return response()->json([
+                    'success' => true,
+                    'message' => 'Data berhasil dihapus.',
+                ]);
+            } catch (\Exception $e) {
+                DB::rollback();
+                if ($e instanceof \Symfony\Component\HttpKernel\Exception\HttpExceptionInterface
+                    || $e instanceof \Illuminate\Database\Eloquent\ModelNotFoundException
+                    || $e instanceof \Illuminate\Validation\ValidationException) {
+                    throw $e;
+                }
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Gagal menghapus data: ' . $e->getMessage(),
+                ], 500);
             }
-            return response()->json([
-                'success' => false,
-                'message' => 'Gagal menghapus data: ' . $e->getMessage(),
-            ], 500);
+        });
+    }
+
+    /** Deleting a received transfer takes the goods out of the destination again; never below zero. */
+    private function assertReceivedStockStillThere(Transfer $transfer): void
+    {
+        $groups = $transfer->detail()->get()->groupBy('product_id')->sortKeys();
+        $stock = InventorySnapshot::stockAvailable($groups->keys(), $transfer->branch_destination_id);
+        foreach ($groups as $productId => $group) {
+            if (round(($stock[(int) $productId] ?? 0.0) - (float) $group->sum('quantity'), 2) < 0) {
+                throw \Illuminate\Validation\ValidationException::withMessages(['items' => 'Tidak bisa dihapus: stok cabang tujuan sudah terpakai, hasil hapus akan membuat stoknya minus.']);
+            }
         }
     }
 
@@ -659,9 +688,10 @@ class TransferController extends Controller
             });
         }
         $filtered = (clone $query)->count();
+        $isAdmin = RoleMenu::actingAsAdministrator();
         $permissions = ['show' => $this->hasAccess($side . '.show'), 'receive' => $this->hasAccess('transfer-penerima.set_selesai'), 'edit' => $this->hasAccess('transfer-pengirim.edit'), 'delete' => $this->hasAccess('transfer-pengirim.destroy')];
         $rows = $query->with(['detail.product.unit', 'detail.corrections.user'])->orderByDesc('date')->orderByDesc('id')
-            ->skip((int) $request->input('start', 0))->take((int) $request->input('length', 20))->get()->map(function ($item) use ($side, $permissions) {
+            ->skip((int) $request->input('start', 0))->take((int) $request->input('length', 20))->get()->map(function ($item) use ($side, $permissions, $isAdmin) {
                 $owner = (int) $item->created_by === (int) Auth::id();
                 $editable = $side === 'transfer-pengirim' && $owner && $item->status !== 'selesai';
                 return [
@@ -677,7 +707,7 @@ class TransferController extends Controller
                     'can_show' => $permissions['show'],
                     'can_receive' => $side === 'transfer-penerima' && in_array($item->status, ['pending', 'proses']) && $permissions['receive'] && $permissions['show'],
                     'can_edit' => $editable && $permissions['edit'],
-                    'can_delete' => $side === 'transfer-pengirim' && $owner && $item->status !== 'selesai' && $permissions['delete'],
+                    'can_delete' => $side === 'transfer-pengirim' && $permissions['delete'] && ($item->status === 'selesai' ? $isAdmin : $owner),
                     'show_url' => route($side . '.show', $item->id), 'edit_url' => route('transfer-pengirim.edit', $item->id),
                     'delete_url' => route('transfer-pengirim.destroy', $item->id),
                 ];

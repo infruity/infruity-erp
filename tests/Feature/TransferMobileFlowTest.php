@@ -67,6 +67,7 @@ class TransferMobileFlowTest extends TestCase
         $user = new User(); $user->id_user = 7; $user->nm_user = 'Dimas';
         $this->actingAs($user);
         Route::post('/_test/transfer-save', [TransferController::class, 'saveTransaction']);
+        Route::delete('/_test/transfer-delete/{id}', [TransferController::class, 'destroy']);
         Route::get('/_test/transfer-data', [TransferController::class, 'get_data']);
         Route::get('/_test/transfer-products', [TransferController::class, 'products']);
         Route::post('/_test/transfer-receive/{id}', [TransferController::class, 'set_selesai']);
@@ -102,6 +103,43 @@ class TransferMobileFlowTest extends TestCase
     private function receipt(float $quantity = 2.5): array
     {
         return ['items' => [['detail_id' => DB::table('transfer_detail')->value('id'), 'quantity' => $quantity, 'expected_quantity' => 2.5, 'note' => $quantity < 2.5 ? 'Selisih fisik' : '']]];
+    }
+
+    private function receivedTransfer(): int
+    {
+        $id = $this->send(); $this->receivingBranch();
+        $this->postJson('/_test/transfer-receive/' . $id, $this->receipt(0.5))->assertOk();
+        DB::table('user_branch')->delete();
+        DB::table('user_branch')->insert(['user_id' => 7, 'branch_id' => 1]);
+        return $id;
+    }
+
+    private function actAsMaster(): void
+    {
+        auth()->user()->email = 'master@infruity.com';
+    }
+
+    public function test_only_the_admin_deletes_a_received_transfer(): void
+    {
+        $id = $this->receivedTransfer();
+        $this->deleteJson('/_test/transfer-delete/' . $id)->assertForbidden();
+        $this->assertDatabaseCount('transfer', 1);
+        $this->actAsMaster();
+        $this->getJson('/_test/transfer-data?mobile=1&url=transfer-pengirim')->assertOk()->assertJsonPath('data.0.can_delete', true);
+        $this->deleteJson('/_test/transfer-delete/' . $id)->assertOk()->assertJson(['success' => true]);
+        $this->assertDatabaseCount('transfer', 0);
+        $this->assertDatabaseCount('transfer_detail', 0);
+        $this->assertDatabaseCount('transfer_detail_correction', 0);
+    }
+
+    public function test_received_transfer_is_kept_when_destination_stock_is_already_used(): void
+    {
+        $id = $this->receivedTransfer(); $this->actAsMaster();
+        DB::table('product_stock')->where('branch_id', 2)->update(['stock_available' => 0.4]);
+        $this->deleteJson('/_test/transfer-delete/' . $id)->assertUnprocessable();
+        $this->assertDatabaseCount('transfer', 1);
+        $this->assertDatabaseCount('transfer_detail', 1);
+        $this->assertDatabaseCount('transfer_detail_correction', 1);
     }
 
     public function test_draft_then_send_keeps_header_identity_and_computed_values(): void
