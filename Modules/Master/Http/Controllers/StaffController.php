@@ -108,9 +108,10 @@ class StaffController extends Controller
             DB::commit();
         } catch (Exception $e) {
             DB::rollback();
+            report($e);
             return redirect()->route('staff.index', ['create' => 1])
                 ->withInput($request->except(['account_password', 'password']))
-                ->with('error', 'Pembuatan Staff gagal' . $e->getMessage());
+                ->with('error', 'Karyawan gagal ditambahkan karena kesalahan sistem. Isian Anda belum dihapus, silakan coba simpan lagi.');
         }
 
         return redirect('staff')->with('success', 'Pembuatan Staff berhasil');
@@ -243,8 +244,9 @@ class StaffController extends Controller
             DB::commit();
         } catch (Exception $e) {
             DB::rollback();
-            return redirect()->back()->withInput($request->except(['account_password', 'password']))
-                ->with('error', 'Update Staff gagal' . $e->getMessage());
+            report($e);
+            return redirect()->route('staff.edit', $id)->withInput($request->except(['account_password', 'password']))
+                ->with('error', 'Perubahan karyawan gagal disimpan karena kesalahan sistem. Isian Anda belum dihapus, silakan coba simpan lagi.');
         }
 
         return redirect('staff')->with('success', 'Update Staff berhasil');
@@ -513,6 +515,10 @@ class StaffController extends Controller
         return [
             'staff_name.required' => 'Nama Karyawan wajib diisi.',
             'date_in.required' => 'Tanggal Masuk wajib diisi.',
+            'date_in.date_format' => 'Tanggal Masuk tidak valid. Pilih ulang dari kalender.',
+            'branch_id.required' => 'Pilih Cabang.',
+            'branch_id.in' => 'Cabang yang dipilih tidak valid.',
+            'role_ids.required' => 'Pilih minimal satu Template Akses.',
             'positions.required' => 'Pilih minimal satu Jabatan.',
             'positions.min' => 'Pilih minimal satu Jabatan.',
             'positions.*.exists' => 'Jabatan yang dipilih tidak valid.',
