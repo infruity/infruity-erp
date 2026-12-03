@@ -908,6 +908,7 @@
             $.ajax({
                 url: `/products/${id}/update-price`,
                 type: 'PUT',
+                headers: { Accept: 'application/json' },
                 data: {
                     price: price,
                     branch_id: $('[data-kt-ecommerce-product-filter="branch"]').val(),
@@ -916,8 +917,21 @@
                 success: function() {
                     dataTable.ajax.reload(null, false);
                 },
-                error: function() {
-                    Swal.fire('Gagal', 'Tidak bisa memperbarui harga', 'error');
+                error: function(xhr) {
+                    // Say why the price was refused: one fixed text hid expired sessions, branch denials and server errors alike.
+                    if (xhr.status === 401 || (xhr.responseURL && xhr.responseURL.includes('/login'))) {
+                        window.location.assign(@js(url('/login')));
+                        return;
+                    }
+                    var message = xhr.responseJSON && xhr.responseJSON.message;
+                    if (xhr.status === 419) {
+                        message = 'Sesi halaman sudah berakhir. Muat ulang halaman, lalu ubah harga lagi.';
+                    } else if (xhr.status === 403) {
+                        message = 'Akun ini tidak punya akses mengubah harga di cabang yang dipilih.';
+                    } else if (!message || xhr.status >= 500) {
+                        message = message || 'Tidak bisa memperbarui harga (kode ' + (xhr.status || 'jaringan') + ').';
+                    }
+                    Swal.fire('Gagal', message, 'error');
                     dataTable.ajax.reload(null, false);
                 }
             });
