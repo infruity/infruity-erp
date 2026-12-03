@@ -157,7 +157,7 @@ class DeliveryOrderListTest extends TestCase
         $this->assertStringContainsString('#delivery-order-page .erp-record-controls { display:none; }', $html);
         $this->assertStringContainsString('Status Penerimaan', $html);
         $this->assertStringContainsString('Status Pembayaran', $html);
-        $this->assertStringContainsString('href="' . route('pos.index') . '"', $html);
+        $this->assertStringContainsString('href="' . route('pos.create') . '" class="erp-action erp-action--primary', $html);
         $this->assertStringContainsString('assets/js/delivery-order-mobile.js', $html);
     }
 
