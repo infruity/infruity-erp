@@ -40,8 +40,10 @@ class Product extends Model
     {
         static::saving(function (Product $product) {
             if ($product->isDirty('category_id')) {
-                $service = $product->category_id
-                    && ProductCategory::whereKey($product->category_id)->value('name') === self::SERVICE_CATEGORY;
+                // The default packaging means "no packaging", so it has no stock in any category.
+                $service = ($product->tipe === 'kemasan' && $product->is_default)
+                    || ($product->category_id
+                        && ProductCategory::whereKey($product->category_id)->value('name') === self::SERVICE_CATEGORY);
                 // Only write the flag when it changes anything, so ordinary products are left alone.
                 if ($service || $product->is_service) {
                     $product->is_service = $service;
