@@ -285,6 +285,25 @@ class ProductionController extends Controller
                 $data['total_hpp']    = $data['hpp_per_unit'] * (float) $data['data']->quantity;
             }
 
+            // "Lihat" in the popup: the form itself, locked, with only "Kembali".
+            if ($request->boolean('view') && ! $request->ajax()) {
+                $run = $data['data'];
+
+                return view('transaction::production.create', [
+                    'alpinejs'           => true,
+                    'productionViewOnly' => true,
+                    'data'               => $run,
+                    'production_detail'  => $data['production_detail'],
+                    'production_number'  => $run->production_number,
+                    'id'                 => $run->id,
+                    'edit_quantity'      => $run->quantity,
+                    'edit_product_id'    => $run->product_id,
+                    'edit_product_name'  => $run->products->name ?? '',
+                    'edit_sell_price'    => $run->sell_price,
+                    'edit_service_cost'  => $run->service_cost,
+                ]);
+            }
+
             // The list's popup asks for the compact summary of the reference; a direct visit keeps the full page.
             if ($request->ajax()) {
                 [$data['emoji'], $data['icon_class']] = \Modules\Master\Support\ProductIcon::resolve($data['data']->products);

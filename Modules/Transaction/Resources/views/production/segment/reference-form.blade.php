@@ -3,13 +3,14 @@
     kitchen, one card for product + composition + cost/price/quantity, and a bottom bar with back / draft / save.
     Every id and Alpine binding of the old form is kept (productionApp in js-create.blade.php), only the presentation changed.
 --}}
-<div class="production-form production-ref">
+@php($viewOnly = ! empty($productionViewOnly))
+<div class="production-form production-ref {{ $viewOnly ? 'is-view-only' : '' }}">
     @if(isset($data) && $data?->status === 'temp')
         <p class="production-resume-note" role="status" x-init="setTimeout(() => $el.remove(), 5000)">Melanjutkan draf sementara #{{ $data->production_number }}. Menyimpan akan memperbarui draf ini.</p>
     @endif
 
     <!-- Kartu 1: cabang / dapur produksi -->
-    <section class="production-ref-card production-ref-card--branch">
+    <section class="production-ref-card production-ref-card--branch"@if($viewOnly) inert @endif>
         <label class="production-ref-label" for="branch_id">Cabang <span class="production-ref-required">*</span></label>
         <select class="form-select" id="branch_id" name="branch_id">
             <option value="">Pilih Branch</option>
@@ -17,7 +18,7 @@
     </section>
 
     <!-- Kartu 2: produk, komposisi, modal dan harga -->
-    <section class="production-ref-card production-ref-card--main">
+    <section class="production-ref-card production-ref-card--main"@if($viewOnly) inert @endif>
         <div class="production-ref-field production-product-picker-field">
             <label class="production-ref-label" for="product_id" id="production-product-label">Pilih Produk <span class="production-ref-required">*</span></label>
             <select name="product_id" id="product_id" class="form-select" data-placeholder="Pilih produk olahan...">
@@ -98,11 +99,11 @@
             </div>
             <div class="production-ref-field">
                 <span class="production-ref-label">Modal / Satuan</span>
-                <div class="production-ref-readout is-locked"><small>Rp</small><b x-text="formatNumber(hppPerUnit)"></b></div>
+                <div class="production-ref-readout is-locked"><small>Rp</small>@if($viewOnly && $data->hpp_per_unit !== null)<b>{{ number_format((float) $data->hpp_per_unit, 0, ',', '.') }}</b>@else<b x-text="formatNumber(hppPerUnit)"></b>@endif</div>
             </div>
             <div class="production-ref-field">
                 <span class="production-ref-label">Total Modal</span>
-                <div class="production-ref-readout is-locked"><small>Rp</small><b x-text="formatNumber(totalHpp)"></b></div>
+                <div class="production-ref-readout is-locked"><small>Rp</small>@if($viewOnly && $data->hpp_per_unit !== null)<b>{{ number_format((float) $data->hpp_per_unit * (float) $data->quantity, 0, ',', '.') }}</b>@else<b x-text="formatNumber(totalHpp)"></b>@endif</div>
             </div>
             <div class="production-ref-field">
                 <label class="production-ref-label" for="sell_price_display">Harga Jual <em>/porsi</em></label>
@@ -128,6 +129,13 @@
         <input type="text" id="production_notes" name="notes" x-model="notes">
     </div>
 
+    @if($viewOnly)
+    <div class="production-form-footer production-ref-footer">
+        <div class="production-form-footer__inner production-ref-footer__inner">
+            <a href="{{ route('production.index') }}" class="production-ref-back">Kembali</a>
+        </div>
+    </div>
+    @else
     <!-- Bilah bawah: kembali, simpan draf, simpan -->
     <div class="production-form-footer production-ref-footer">
         <div class="production-form-footer__inner production-ref-footer__inner" x-data="{ savingDraft: false, saving: false }">
@@ -146,4 +154,5 @@
             </button>
         </div>
     </div>
+    @endif
 </div>

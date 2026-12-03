@@ -40,7 +40,15 @@
         .production-empty-state i { display:flex; width:56px; height:56px; align-items:center; justify-content:center; border:1px solid #d1fae5; border-radius:20px; background:#ecfdf5; color:#0b595b; font-size:26px; }
         .production-empty-state strong { color:#1f2937; font-size:14px; }
         .production-empty-state span { max-width:280px; color:#6b7280; font-size:12px; line-height:1.55; }
+        .production-swipe-delete { display:none; }
         @media (max-width:1279px) {
+            /* Swipe a row left to reveal "Hapus"; the popup no longer carries it. */
+            .production-list-page #production-table_wrapper, .production-list-page #production-table_wrapper .table-responsive { overflow-x:clip !important; }
+            .production-list-page #production-table tbody tr.is-swipable { position:relative; touch-action:pan-y; user-select:none; transition:transform .2s ease-out; }
+            .production-list-page #production-table tbody tr.is-swipable a { -webkit-user-drag:none; }
+            .production-list-page #production-table tbody tr.is-swiped { transform:translateX(-72px); }
+            #production-table .production-swipe-delete { position:absolute; top:0; bottom:0; left:100%; display:flex; width:72px; flex-direction:column; align-items:center; justify-content:center; gap:2px; background:#ef4444; color:#fff; font-size:16px; text-decoration:none; }
+            #production-table .production-swipe-delete span { font-size:10px; font-weight:700; }
             #production-table, #production-table tbody { display:block; width:100% !important; }
             #production-table thead { display:none; }
             #production-table tbody tr { display:grid; grid-template-columns:minmax(0,1fr) auto 36px; align-items:center; gap:4px 12px; padding:12px 16px; border-bottom:1px solid #f1f3f5; }
@@ -122,6 +130,35 @@
                 }
             };
         }
+        const canDeleteProduction = @json((bool) check_access('production.destroy'));
+        (function () {
+            let swipe = null;
+            let swipedAt = 0;
+            const rowOf = event => event.target.closest?.('#production-table tbody tr');
+            const closeSwiped = except => document.querySelectorAll('#production-table tr.is-swiped').forEach(row => { if (row !== except) row.classList.remove('is-swiped'); });
+            document.addEventListener('pointerdown', event => {
+                const row = rowOf(event);
+                swipe = row?.classList.contains('is-swipable') && !event.target.closest('.production-swipe-delete') ? { row, x: event.clientX, y: event.clientY } : null;
+            });
+            document.addEventListener('pointermove', event => {
+                if (!swipe) return;
+                const dx = event.clientX - swipe.x;
+                if (Math.abs(dx) < 35 || Math.abs(dx) < Math.abs(event.clientY - swipe.y)) return;
+                closeSwiped(swipe.row);
+                swipe.row.classList.toggle('is-swiped', dx < 0);
+                swipedAt = Date.now();
+            });
+            ['pointerup', 'pointercancel'].forEach(name => document.addEventListener(name, () => { swipe = null; }));
+            // Capture phase: the click that ends a swipe, or a tap while a row is open, must not open the popup.
+            document.addEventListener('click', event => {
+                if (!rowOf(event)) return;
+                if (event.target.closest('.production-swipe-delete')) { closeSwiped(); return; }
+                if (Date.now() - swipedAt >= 400 && !document.querySelector('#production-table tr.is-swiped')) return;
+                if (Date.now() - swipedAt >= 400) closeSwiped();
+                event.preventDefault();
+                event.stopPropagation();
+            }, true);
+        })();
         $(document).ready(function() {
             const productionEmptyState = '<div class="production-empty-state"><i class="ph ph-cooking-pot" aria-hidden="true"></i><strong>Belum ada produksi</strong><span>Data produksi yang tersimpan akan muncul di sini.</span></div>';
 
@@ -133,6 +170,14 @@
                     if (link) {
                         row.classList.add('is-openable');
                         row.dataset.href = link.getAttribute('href');
+                    }
+                    // Rows the action column lets you delete (not locked to a POS sale) can be swiped.
+                    const status = row.querySelector('td:nth-child(2)');
+                    if (canDeleteProduction && link && status && row.querySelector('td:last-child .dropdown-item.text-danger')) {
+                        row.classList.add('is-swipable');
+                        // The detail modal's click handler confirms and deletes for this class and href.
+                        status.insertAdjacentHTML('beforeend', '<a class="production-swipe-delete production-detail-ref__delete" aria-label="Hapus produksi"><i class="ph-bold ph-trash" aria-hidden="true"></i><span>Hapus</span></a>');
+                        status.lastElementChild.setAttribute('href', link.getAttribute('href'));
                     }
                 },
                 drawCallback: function() {
