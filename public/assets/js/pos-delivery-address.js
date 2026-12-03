@@ -28,6 +28,8 @@ function posDeliveryAddress(config) {
             this.selectedId = result.selected_id;
             this.snapshot = result.selected;
             this.savedAddress = result.current_address;
+            // The pay button stays locked while a delivery has no address.
+            window.dispatchEvent(new CustomEvent('pos-address-change', {detail: {hasAddress: !!result.has_address}}));
             // Keep legacy courier rendering in sync with the selected address.
             const trigger = document.getElementById('pay_customer');
             if (trigger) trigger.dataset.address = this.addressText;

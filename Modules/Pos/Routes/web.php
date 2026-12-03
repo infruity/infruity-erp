@@ -36,6 +36,7 @@ Route::group(['prefix' => '/', 'middleware' => ['auth']], function () {
     Route::post('pos/payment/{id}/addresses/{address}/select', [\Modules\Pos\Http\Controllers\PosDeliveryAddressController::class, 'select']);
     Route::delete('pos/payment/{id}/addresses/{address}', [\Modules\Pos\Http\Controllers\PosDeliveryAddressController::class, 'destroy']);
     Route::post('pos/payment/{id}/courier', [PosController::class, 'updateCourier'])->name('pos.updateCourier');
+    Route::post('pos/payment/{id}/schedule', [PosController::class, 'updateSchedule'])->name('pos.updateSchedule');
     Route::post('pos/payment/{id}/totals', [PosController::class, 'updateTotals'])->name('pos.updateTotals');
     Route::post('pos/savePayment', [PosController::class, 'savePayment'])->name('pos.savePayment');
     Route::get('pos/payment-notification/{id}', [PosController::class, 'paymentNotification'])->name('pos.paymentNotification');

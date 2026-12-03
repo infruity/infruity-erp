@@ -56,6 +56,7 @@
             @endif
         </div>
         @include('pos::pos.segment.payment-address')
+        @include('pos::pos.segment.payment-schedule')
     </section>
 
     <section class="pos-card pos-card--fields pos-card--pay pos-card--pay-main" aria-labelledby="pos-pay-method-title">
@@ -163,40 +164,9 @@
         $shippingNet = max(0, (float) $data->ongkir - $shippingDiscountAmount);
     @endphp
     <div class="pos-ref-root">
-    <div class="pos-ref-backdrop" x-show="sweepOpen" x-cloak x-transition:enter="pos-fade-in" x-transition:enter-start="pos-fade-from" x-transition:enter-end="pos-fade-to" x-transition:leave="pos-fade-out" x-transition:leave-start="pos-fade-to" x-transition:leave-end="pos-fade-from" @click="sweepOpen = false" @keydown.escape.window="sweepOpen = false"></div>
-    <div class="pos-form-footer pos-ref-footer" :class="{ 'is-open': sweepOpen }" @touchstart.passive="touchY = $event.touches[0].clientY" @touchend.passive="const dy = $event.changedTouches[0].clientY - touchY; if (dy > 40 && sweepOpen) sweepOpen = false; else if (dy < -40 && !sweepOpen) sweepOpen = true;">
+    <div class="pos-form-footer pos-ref-footer">
         <div class="pos-form-footer__inner">
-            <button type="button" class="pos-ref-handle" @click="sweepOpen = !sweepOpen" :aria-expanded="sweepOpen" aria-controls="collapseTotal" aria-label="Rincian total"><span></span></button>
-            {{-- Rincian total: Diskon Nota and Ongkos Kirim are editable while the transaction is still a draft; they are saved on change. --}}
-            <div id="collapseTotal" class="pos-collapse" x-show="sweepOpen" x-cloak x-transition:enter="pos-collapse-anim" x-transition:enter-start="pos-collapse-from" x-transition:enter-end="pos-collapse-to" x-transition:leave="pos-collapse-anim" x-transition:leave-start="pos-collapse-to" x-transition:leave-end="pos-collapse-from"><div class="pos-ref-sheet">
-                <div class="pos-ref-summary">
-                    <div class="pos-ref-summary__inputs">
-                        <div class="pos-ref-money">
-                            <span class="pos-ref-money__title">Diskon Nota</span>
-                            @if ($isDraftLike)
-                            <span class="pos-ref-money__field"><span x-text="discountType === 'percent' ? '%' : 'Rp'">Rp</span><input type="text" class="form-control" inputmode="numeric" autocomplete="off" x-model="discountInput" @input="typeDiscount()" @change="saveTotals()" @keydown.enter.prevent="$event.target.blur()" placeholder="0" aria-label="Diskon nota"></span>
-                            @else
-                            <span class="pos-ref-money__field is-readonly"><span>{{ $discountIsPercent ? '%' : 'Rp' }}</span><input type="text" class="form-control" value="{{ $discountValue > 0 ? number_format($discountValue, 0, ',', '.') : '' }}" placeholder="0" readonly aria-label="Diskon nota"></span>
-                            @endif
-                        </div>
-                        <div class="pos-ref-money">
-                            <span class="pos-ref-money__title">Ongkos Kirim</span>
-                            @if ($isDraftLike)
-                            <span class="pos-ref-money__field"><span>Rp</span><input type="text" class="form-control" inputmode="numeric" autocomplete="off" x-model="ongkirInput" @input="ongkirInput = fmtDigits(ongkirInput)" @change="saveTotals()" @keydown.enter.prevent="$event.target.blur()" placeholder="0" aria-label="Ongkos kirim"></span>
-                            @else
-                            <span class="pos-ref-money__field is-readonly"><span>Rp</span><input type="text" class="form-control" value="{{ (float) $data->ongkir > 0 ? number_format((float) $data->ongkir, 0, ',', '.') : '' }}" placeholder="0" readonly aria-label="Ongkos kirim"></span>
-                            @endif
-                        </div>
-                        <p class="pos-ref-money__error" x-show="totalsMessage" x-cloak x-text="totalsMessage" role="alert"></p>
-                    </div>
-                    <dl class="pos-ref-lines">
-                        <div><dt>Subtotal Item ({{ $detail->count() }})</dt><dd>{{ $rupiah($itemsSubtotal) }}</dd></div>
-                        <div><dt @if ($isDraftLike) x-text="liveDiscountLabel" @endif>Diskon Transaksi{{ $discountIsPercent ? ' ('.rtrim(rtrim(number_format($discountValue, 2, ',', '.'), '0'), ',').'%)' : '' }}</dt><dd @if ($isDraftLike) x-text="liveDiscountText" @endif>{{ $rupiah($discountAmount) }}</dd></div>
-                        <div><dt>Ongkos Kirim</dt><dd @if ($isDraftLike) x-text="liveShippingText" @endif>{{ $rupiah($shippingNet) }}</dd></div>
-                    </dl>
-                </div>
-            </div></div>
-            <div class="pos-ref-total is-toggle" @click="sweepOpen = !sweepOpen" role="button" tabindex="0" @keydown.enter.self="sweepOpen = !sweepOpen" @keydown.space.prevent.self="sweepOpen = !sweepOpen" :aria-expanded="sweepOpen" aria-controls="collapseTotal" aria-label="Rincian total">
+            <div class="pos-ref-total pos-ref-total--plain">
                 <div class="pos-ref-total__label">{{ $dueLabel }} <span>({{ $detail->count() }})</span></div>
                 <div class="pos-ref-total__amount" @if ($isDraftLike) x-text="'Rp ' + formatRupiah(liveDue)" @endif>Rp {{ number_format(round($data->total - $data->paid), 0, ',', '.') }}</div>
             </div>
@@ -205,7 +175,7 @@
                 <a href="{{ route('pos.printDraftPayment', ['id' => $data->id, 'preview' => 'mobile']) }}" class="pos-ref-icon pos-nota-mobile" aria-label="Lihat nota" title="Lihat nota"><i class="ph-bold ph-receipt" aria-hidden="true"></i></a>
                 <a href="{{ route('pos.printDraftPayment', $data->id) }}" class="pos-ref-icon pos-nota-desktop" aria-label="Cetak draf" title="Cetak draf"><i class="ph-bold ph-receipt" aria-hidden="true"></i></a>
                 <div class="pos-ref-pay">
-                    <button type="button" class="pos-ref-pay__btn" :disabled="loading || totalsSaving || !!totalsMessage" :aria-busy="loading" :aria-label="loading ? 'Memproses...' : (retryPending ? 'Coba ulang pembayaran' : 'Bayar')" @click="submitPayment()">
+                    <button type="button" class="pos-ref-pay__btn" :disabled="loading || totalsSaving || !!totalsMessage || (addressMissing && ! retryPending)" :title="addressMissing ? 'Isi alamat pengiriman dulu' : null" :aria-busy="loading" :aria-label="loading ? 'Memproses...' : (retryPending ? 'Coba ulang pembayaran' : 'Bayar')" @click="submitPayment()">
                         <span x-show="loading" x-cloak class="spinner-border spinner-border-sm align-middle me-2" aria-hidden="true"></span><span x-text="loading ? 'Memproses...' : (retryPending ? 'Coba ulang pembayaran' : 'Bayar')">Bayar</span>
                     </button>
                 </div>
