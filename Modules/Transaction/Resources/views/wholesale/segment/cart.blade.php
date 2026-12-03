@@ -29,7 +29,7 @@
                             <span class="wholesale-cart-item-quantity wholesale-cart-item-discount">Diskon Rp <span x-text="item.discount.toLocaleString('id-ID')"></span></span>
                         </template>
                     @endif
-                    @unless ($isWholesaleEdit || $isWholesaleCreate)
+                    @unless ($isWholesaleEdit || $isWholesaleCreate || $isWholesaleReadOnly)
                         <span class="wholesale-cart-item-quantity">
                             <span x-text="(item.qty || 0).toLocaleString('id-ID')"></span>
                             <span x-text="item.unit || 'satuan'"></span>
@@ -41,7 +41,7 @@
                 </span>
                 <span class="wholesale-cart-item-total">
                     <strong>Rp <span x-text="(item.total_input || ((item.price * item.qty) - item.discount)).toLocaleString('id-ID')"></span></strong>
-                    @if ($isWholesaleEdit || $isWholesaleCreate)
+                    @if ($isWholesaleEdit || $isWholesaleCreate || $isWholesaleReadOnly)
                         <span class="wholesale-edit-item-quantity"><span x-text="(item.qty || 0).toLocaleString('id-ID')"></span> <span x-text="item.unit || 'satuan'"></span></span>
                     @else
                         <i class="ph ph-caret-right" aria-hidden="true"></i>

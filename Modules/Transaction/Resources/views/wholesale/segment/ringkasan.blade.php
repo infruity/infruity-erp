@@ -2,10 +2,23 @@
     <div class="wholesale-summary-total">
         <div class="d-flex align-items-center gap-2">
             <span>Total Belanja</span>
-            <span class="wholesale-summary-count" x-text="'(' + totalProduk() + ')'"></span>
+            @if ($isWholesaleReadOnly)
+                <span class="wholesale-summary-count">({{ $detail->count() }})</span>
+            @else
+                <span class="wholesale-summary-count" x-text="'(' + totalProduk() + ')'"></span>
+            @endif
         </div>
-        <strong>Rp <span x-text="formatRupiah(totalHargaKeseluruhan)"></span></strong>
+        @if ($isWholesaleReadOnly)
+            <strong>Rp {{ number_format($detail->sum(fn ($item) => (float) ($item->subtotal ?? $item->total_price ?? 0)), 0, ',', '.') }}</strong>
+        @else
+            <strong>Rp <span x-text="formatRupiah(totalHargaKeseluruhan)"></span></strong>
+        @endif
     </div>
+    @if ($isWholesaleReadOnly)
+    <div class="mt-5 wholesale-no-print">
+        <a href="{{ route('wholesale.index') }}" class="btn btn-primary wholesale-summary-back"><span>Kembali</span></a>
+    </div>
+    @else
     <div class="row mt-5 gap-2">
         <div class="col wholesale-summary-icons" x-data="{ loadingDraft: false }">
             <a href="{{ route('wholesale.index') }}" class="btn btn-primary wholesale-summary-icon" aria-label="Kembali ke daftar pengadaan" title="Kembali"><i class="ph-bold ph-arrow-left" aria-hidden="true"></i></a>
@@ -30,4 +43,5 @@
             </button>
         </div>
     </div>
+    @endif
 </div>

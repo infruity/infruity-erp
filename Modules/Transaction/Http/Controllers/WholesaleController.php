@@ -1088,6 +1088,8 @@ class WholesaleController extends Controller
                     'order_date_label' => $mobileDate,
                     'edit_url' => $canEdit ? route('wholesale.edit', $item->id) : null,
                     'can_edit' => (bool) $canEdit,
+                    // A finished purchase cannot be edited; the popup opens its result instead.
+                    'result_url' => in_array($item->status, ['complete', 'posting'], true) ? route('wholesale.show', $item->id) : null,
                     'can_delete' => $canDeleteWholesale,
                 ];
             })
