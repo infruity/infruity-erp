@@ -245,6 +245,7 @@ class ProductionController extends Controller
             }
 
         } catch (Exception $e) {
+            report($e);
             DB::rollback();
             return response()->json([
                 'success' => false,
@@ -301,6 +302,7 @@ class ProductionController extends Controller
         } catch (\Illuminate\Database\Eloquent\ModelNotFoundException $e) {
             return redirect()->route('production.index')->with('error', 'Data produksi tidak ditemukan.');
         } catch (\Exception $e) {
+            report($e);
             return redirect()->route('production.index')->with('error', 'Terjadi kesalahan: ' . $e->getMessage());
         }
     }
@@ -439,6 +441,7 @@ class ProductionController extends Controller
                 'production_id' => $data['production_id'],
             ]);
         } catch (\Exception $e) {
+            report($e);
             DB::rollback();
             return response()->json([
                 'success' => false,
@@ -489,6 +492,7 @@ class ProductionController extends Controller
                 'message' => 'Data berhasil dihapus.',
             ]);
         } catch (\Exception $e) {
+            report($e);
             DB::rollback();
             return response()->json([
                 'success' => false,

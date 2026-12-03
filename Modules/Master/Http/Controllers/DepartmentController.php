@@ -97,6 +97,7 @@ class DepartmentController extends Controller
             $department->save();
             DB::commit();
         } catch (Exception $e) {
+            report($e);
             DB::rollback();
             return response()->json([
                 'message' => 'Department gagal disimpan.',
@@ -186,6 +187,7 @@ class DepartmentController extends Controller
             $department->save();
             DB::commit();
         } catch (Exception $e) {
+            report($e);
             DB::rollback();
             return response()->json([
                 'message' => 'Department gagal disimpan.',
@@ -221,6 +223,7 @@ class DepartmentController extends Controller
                 'message' => 'Data berhasil dihapus.'
             ]);
         } catch (\Exception $e) {
+            report($e);
             DB::rollback();
             return response()->json([
                 'success' => false,

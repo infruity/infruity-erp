@@ -101,6 +101,7 @@ class OtherBookController extends Controller
             DB::commit();
             return response()->json(['success' => true]);
         } catch (\Throwable $th) {
+            report($th);
             DB::rollBack();
             return response()->json(['success' => false, 'message' => $th->getMessage()]);
         }

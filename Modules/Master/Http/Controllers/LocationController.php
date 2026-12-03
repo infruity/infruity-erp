@@ -71,6 +71,7 @@ class LocationController extends Controller
             $location->save();
             DB::commit();
         } catch (Exception $e) {
+            report($e);
             DB::rollback();
             return response()->json([
                 'message' => 'Stok Lokasi gagal disimpan.',
@@ -137,6 +138,7 @@ class LocationController extends Controller
             $location->save();
             DB::commit();
         } catch (Exception $e) {
+            report($e);
             DB::rollback();
             return response()->json(['message' => 'Stock Location updated failed']);
         }
@@ -165,6 +167,7 @@ class LocationController extends Controller
                 'message' => 'Data berhasil dihapus.'
             ]);
         } catch (\Exception $e) {
+            report($e);
             DB::rollback();
             return response()->json([
                 'success' => false,

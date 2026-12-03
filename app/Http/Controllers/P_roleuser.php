@@ -94,6 +94,7 @@ class P_roleuser extends Controller
 
             DB::commit();
         } catch (Exception $e) {
+            report($e);
 
             return redirect()->back()->with('error', 'Data Role User Gagal Disimpan')->withInput($request->all());
         }
@@ -157,6 +158,7 @@ class P_roleuser extends Controller
                     DB::commit();
 
                 } catch (Exception $e) {
+                    report($e);
                     return redirect()->back()->with('error', 'Data Role User Gagal Disimpan');
                 }
 
@@ -177,6 +179,7 @@ class P_roleuser extends Controller
                     $rol->delete();
 
                 } catch (Exception $e) {
+                    report($e);
 
                     return redirect()->back()->with('error', 'Data masih digunakan di table lain');
                 }

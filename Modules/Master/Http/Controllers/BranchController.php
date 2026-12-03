@@ -84,6 +84,7 @@ class BranchController extends Controller
             $branch->save();
             DB::commit();
         } catch (Exception $e) {
+            report($e);
             DB::rollback();
             return response()->json([
                 'message' => 'Branch gagal disimpan. ' . $e->getMessage(),
@@ -152,6 +153,7 @@ class BranchController extends Controller
             $branch->save();
             DB::commit();
         } catch (Exception $e) {
+            report($e);
             DB::rollback();
             return response()->json([
                 'message' => 'Branch gagal disimpan.',
@@ -195,6 +197,7 @@ class BranchController extends Controller
                 'message' => 'Data berhasil dihapus.',
             ]);
         } catch (\Exception $e) {
+            report($e);
             DB::rollback();
             return response()->json([
                 'success' => false,

@@ -123,6 +123,7 @@ class SettingNotaController extends Controller
 
             return redirect()->route('setting-nota.index', ['cabang_filter' => $request->branch_id])->with('success', 'Pembuatan Setting Nota berhasil');
         } catch (\Throwable $e) {
+            report($e);
             DB::rollBack();
             return redirect()->back()->withInput($request->all())
                 ->with('error', 'Pembuatan Setting Nota gagal: ' . $e->getMessage());
@@ -205,6 +206,7 @@ class SettingNotaController extends Controller
 
             return redirect()->route('setting-nota.index', ['cabang_filter' => $request->branch_id])->with('success', 'Update Setting Nota berhasil');
         } catch (\Throwable $e) {
+            report($e);
             DB::rollBack();
             return redirect()->back()->withInput($request->all())
                 ->with('error', 'Update Setting Nota gagal: ' . $e->getMessage());

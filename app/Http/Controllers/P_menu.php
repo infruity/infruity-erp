@@ -129,6 +129,7 @@ class P_menu extends BaseController
 
             DB::commit();
         } catch (Exception $e) {
+            report($e);
             DB::rollback();
             return redirect()->back()->with('error', 'Data menu Gagal Disimpan' . $e->getMessage());
         }
@@ -196,6 +197,7 @@ class P_menu extends BaseController
 
             DB::commit();
         } catch (Exception $e) {
+            report($e);
             DB::rollback();
 
             return redirect()->back()->with('error', 'Data menu gagal disimpan' . $e->getMessage());
@@ -217,6 +219,7 @@ class P_menu extends BaseController
             $menu->delete();
 
         } catch (Exception $e) {
+            report($e);
 
             return redirect(route_redirect())->with('error', 'Data masih digunakan di table lain' . $e->getMessage());
         }
@@ -241,6 +244,7 @@ class P_menu extends BaseController
             DB::commit();
 
         } catch (Exception $e) {
+            report($e);
 
             return redirect(route_redirect())->with('error', 'Menu gagal di pindah posisi', $e->getMessage());
         }
@@ -279,6 +283,7 @@ class P_menu extends BaseController
 
             DB::commit();
         } catch (Exception $e) {
+            report($e);
             DB::rollback();
             return redirect(route_redirect())->with('error', 'Menu gagal di pindah posisi', $e->getMessage());
         }
@@ -316,6 +321,7 @@ class P_menu extends BaseController
 
             DB::commit();
         } catch (Exception $e) {
+            report($e);
             return redirect(route_redirect())->with('error', 'Menu gagal di pindah posisi', $e->getMessage());
         }
         return redirect(route_redirect())->with('success', 'Berhasil di Pindah');

@@ -72,6 +72,7 @@ class KurirController extends Controller
             $kurir->save();
             DB::commit();
         } catch (Exception $e) {
+            report($e);
             DB::rollback();
             return response()->json([
                 'message' => 'Kurir gagal disimpan. ' . $e->getMessage(),
@@ -145,6 +146,7 @@ class KurirController extends Controller
             $kurir->save();
             DB::commit();
         } catch (Exception $e) {
+            report($e);
             DB::rollback();
             return response()->json([
                 'message' => 'Kurir gagal disimpan.',
@@ -179,6 +181,7 @@ class KurirController extends Controller
                 'message' => 'Data berhasil dihapus.',
             ]);
         } catch (\Exception $e) {
+            report($e);
             DB::rollback();
             return response()->json([
                 'success' => false,

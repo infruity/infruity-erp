@@ -90,6 +90,7 @@ class P_rolemenu extends Controller
             DB::commit();
             return redirect()->route('roles.index')->with('success', 'Akses role berhasil diperbarui');
         } catch (Exception $e) {
+            report($e);
             DB::rollBack();
             return redirect()->back()->with('error', 'Data User Gagal Disimpan' . $e->getMessage());
         }
@@ -112,6 +113,7 @@ class P_rolemenu extends Controller
             DB::commit();
 
         } catch (Exception $e) {
+            report($e);
             DB::rollback();
             return redirect()->back()->with('error', 'Data masih digunakan di table lain');
         }

@@ -124,6 +124,7 @@ class PointScheduleController extends Controller
 
             return redirect()->route('point-schedule.index')->with('success', 'Atur Jadwal Reset Automatis berhasil');
         } catch (\Throwable $e) {
+            report($e);
             DB::rollBack();
             return redirect()->back()->withInput($request->all())
                 ->with('error', 'Pembuatan Atur Jadwal Reset Automatis gagal: ' . $e->getMessage());

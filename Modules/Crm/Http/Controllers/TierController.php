@@ -74,6 +74,7 @@ class TierController extends Controller
             $tier->save();
             DB::commit();
         } catch (Exception $e) {
+            report($e);
             DB::rollback();
             return response()->json([
                 'message' => 'Tier gagal disimpan.',
@@ -145,6 +146,7 @@ class TierController extends Controller
             $tier->save();
             DB::commit();
         } catch (Exception $e) {
+            report($e);
             DB::rollback();
             return response()->json([
                 'message' => 'Tier gagal disimpan.' . $e->getMessage(),
@@ -180,6 +182,7 @@ class TierController extends Controller
                 'message' => 'Data berhasil dihapus.'
             ]);
         } catch (\Exception $e) {
+            report($e);
             DB::rollback();
             return response()->json([
                 'success' => false,
@@ -227,6 +230,7 @@ class TierController extends Controller
                 'data' => $tier
             ], 200);
         } catch (Exception $e) {
+            report($e);
             DB::rollback();
             return response()->json([
                 'error' => 'Gagal menyimpan detail: ' . $e->getMessage()

@@ -164,6 +164,7 @@ class ProductReceiptController extends Controller
 
             DB::commit();
         } catch (Exception $e) {
+            report($e);
             DB::rollback();
             return redirect()->back()->withInput($request->all())
                 ->with('error', 'Produksi gagal' . $e->getMessage());
@@ -189,6 +190,7 @@ class ProductReceiptController extends Controller
             $productReceipt->save();
             DB::commit();
         } catch (Exception $e) {
+            report($e);
             DB::rollback();
             return response()->json([
                 'message' => 'Product gagal disimpan.' . $e->getMessage(),
@@ -218,6 +220,7 @@ class ProductReceiptController extends Controller
                 'message' => 'Product berhasil dihapus.',
             ], 201);
         } catch (Exception $e) {
+            report($e);
             DB::rollback();
             return response()->json([
                 'message' => 'Product gagal dihapus.',
@@ -257,6 +260,7 @@ class ProductReceiptController extends Controller
 
             DB::commit();
         } catch (Exception $e) {
+            report($e);
             DB::rollback();
             return response()->json(['message' => 'Product updated failed']);
         }
@@ -349,6 +353,7 @@ class ProductReceiptController extends Controller
 
             DB::commit();
         } catch (Exception $e) {
+            report($e);
             DB::rollback();
             return redirect()->back()->withInput($request->all())
                 ->with('error', 'Receipt gagal: ' . $e->getMessage());
@@ -379,6 +384,7 @@ class ProductReceiptController extends Controller
                 'message' => 'Data berhasil dihapus.'
             ]);
         } catch (\Exception $e) {
+            report($e);
             DB::rollback();
             return response()->json([
                 'success' => false,
@@ -553,6 +559,7 @@ class ProductReceiptController extends Controller
             ]);
 
         } catch (\Exception $e) {
+            report($e);
             return response()->json([
                 'success' => false,
                 'message' => 'Error loading recipe: ' . $e->getMessage(),
