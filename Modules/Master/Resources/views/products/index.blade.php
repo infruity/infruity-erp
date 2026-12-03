@@ -907,9 +907,11 @@
         function updatePrice(id, price) {
             $.ajax({
                 url: `/products/${id}/update-price`,
-                type: 'PUT',
+                // The server drops the fields of a real form PUT, so send POST and let Laravel read _method.
+                type: 'POST',
                 headers: { Accept: 'application/json' },
                 data: {
+                    _method: 'PUT',
                     price: price,
                     branch_id: $('[data-kt-ecommerce-product-filter="branch"]').val(),
                     _token: $('meta[name="csrf-token"]').attr('content')
