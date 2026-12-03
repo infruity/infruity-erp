@@ -139,6 +139,7 @@ class UserController extends Controller
             DB::rollback();
             throw $e;
         } catch (Exception $e) {
+            report($e);
             DB::rollback();
             return redirect()->back()->with('error', 'Data User Gagal Disimpan' . $e->getMessage())->withInput($request->except(['password']));
         }
@@ -403,6 +404,7 @@ class UserController extends Controller
                 'message' => 'Data berhasil dihapus.'
             ]);
         } catch (Exception $e) {
+            report($e);
             DB::rollback();
             return response()->json([
                 'success' => false,
@@ -411,15 +413,12 @@ class UserController extends Controller
         }
     }
 
-    public function logout($id = null)
+    /** The message is fixed: text taken from the address would let any link put its own words on the login page. */
+    public function logout()
     {
         Auth::logout();
 
-        if (isset($id) && $id != null) {
-            return redirect('auth/login')->with('error', $id);
-        } else {
-            return redirect('auth/login')->with('error', 'Anda keluar Aplikasi');
-        }
+        return redirect('auth/login')->with('error', 'Anda keluar Aplikasi');
     }
 
     public function impersonate($id)

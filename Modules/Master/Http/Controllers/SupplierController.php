@@ -102,6 +102,7 @@ class SupplierController extends Controller
             $supplier->save();
             DB::commit();
         } catch (Exception $e) {
+            report($e);
             DB::rollback();
             return response()->json([
                 'message' => 'Supplier gagal disimpan.',
@@ -185,6 +186,7 @@ class SupplierController extends Controller
             $supplier->save();
             DB::commit();
         } catch (Exception $e) {
+            report($e);
             DB::rollback();
             return response()->json([
                 'message' => 'Supplier gagal disimpan.',
@@ -220,6 +222,7 @@ class SupplierController extends Controller
                 'message' => 'Data berhasil dihapus.'
             ]);
         } catch (\Exception $e) {
+            report($e);
             DB::rollback();
             return response()->json([
                 'success' => false,

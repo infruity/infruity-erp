@@ -1136,6 +1136,7 @@ class PosController extends Controller
                 'invoice_number' => $pos->invoice_number,
             ]);
         } catch (\Throwable $e) {
+            report($e);
             DB::rollBack();
             return response()->json([
                 'success' => false,

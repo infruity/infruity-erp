@@ -71,6 +71,7 @@ class PaymentMethodController extends Controller
             $paymentMethod->save();
             DB::commit();
         } catch (Exception $e) {
+            report($e);
             DB::rollback();
             return response()->json([
                 'message' => 'Payment Method gagal disimpan.',
@@ -135,6 +136,7 @@ class PaymentMethodController extends Controller
             $paymentMethod->save();
             DB::commit();
         } catch (Exception $e) {
+            report($e);
             DB::rollback();
             return response()->json([
                 'message' => 'Payment Method gagal diupdate.',
@@ -190,6 +192,7 @@ class PaymentMethodController extends Controller
                 'message' => 'Data berhasil dihapus.',
             ]);
         } catch (\Exception $e) {
+            report($e);
             DB::rollback();
             return response()->json([
                 'success' => false,

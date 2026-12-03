@@ -89,6 +89,7 @@ class ProductUnitController extends Controller
             $unit->save();
             DB::commit();
         } catch (Exception $e) {
+            report($e);
             DB::rollback();
             return response()->json([
                 'message' => 'Satuan gagal disimpan.',
@@ -156,6 +157,7 @@ class ProductUnitController extends Controller
             $unit->save();
             DB::commit();
         } catch (Exception $e) {
+            report($e);
             DB::rollback();
             return response()->json(['success' => false, 'message' => 'Satuan gagal diperbarui.'], 500);
         }
@@ -184,6 +186,7 @@ class ProductUnitController extends Controller
                 'message' => 'Data berhasil dihapus.'
             ]);
         } catch (\Exception $e) {
+            report($e);
             DB::rollback();
             return response()->json([
                 'success' => false,

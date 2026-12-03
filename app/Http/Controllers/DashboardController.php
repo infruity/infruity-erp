@@ -69,6 +69,7 @@ class DashboardController extends Controller
                 $user->save();
                 DB::commit();
             } catch (Exception $e) {
+                report($e);
                 DB::rollback();
                 return redirect()->back()->with('error', 'Password tidak bisa diganti, Hubungi Administrator')->withInput();
             }

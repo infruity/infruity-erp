@@ -212,6 +212,7 @@ class WholesaleController extends Controller
                 'invoice_number' => $wholesale->order_number,
             ]);
         } catch (Exception $e) {
+            report($e);
             DB::rollback();
             return response()->json([
                 'success' => false,
@@ -325,6 +326,7 @@ class WholesaleController extends Controller
 
             DB::commit();
         } catch (Exception $e) {
+            report($e);
             DB::rollback();
             return redirect()->back()->withInput($request->all())
                 ->with('error', 'Pembuatan Data Kulak gagal' . $e->getMessage());
@@ -367,6 +369,7 @@ class WholesaleController extends Controller
                 'message' => collect($e->errors())->flatten()->first(),
             ], 422);
         } catch (\Exception $e) {
+            report($e);
             DB::rollback();
             return response()->json([
                 'success' => false,
@@ -463,6 +466,7 @@ class WholesaleController extends Controller
                 'message' => 'Data berhasil diproses.',
             ]);
         } catch (\Exception $e) {
+            report($e);
             DB::rollback();
             return response()->json([
                 'success' => false,
@@ -505,6 +509,7 @@ class WholesaleController extends Controller
 
             DB::commit();
         } catch (Exception $e) {
+            report($e);
             DB::rollback();
             return redirect()->back()->withInput($request->all())
                 ->with('error', 'Pembuatan Data Kulak gagal' . $e->getMessage());
@@ -636,6 +641,7 @@ class WholesaleController extends Controller
                 'message' => 'Product berhasil diterima.',
             ], 201);
         } catch (Exception $e) {
+            report($e);
             DB::rollback();
             return response()->json([
                 'message' => 'Product gagal diterima.',
@@ -661,6 +667,7 @@ class WholesaleController extends Controller
                 'message' => 'Product berhasil diterima.',
             ], 201);
         } catch (Exception $e) {
+            report($e);
             DB::rollback();
             return response()->json([
                 'message' => 'Product gagal diterima.',
@@ -941,6 +948,7 @@ class WholesaleController extends Controller
                 'message' => collect($e->errors())->flatten()->first(),
             ], 422);
         } catch (\Throwable $e) {
+            report($e);
             DB::rollBack();
             DocumentNumber::unlock('wholesale');
             DB::disconnect();

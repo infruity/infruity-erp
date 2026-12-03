@@ -177,6 +177,7 @@ class DeliveryOrderController extends Controller
             DB::commit();
             return response()->json(['success' => true]);
         } catch (\Throwable $th) {
+            report($th);
             DB::rollBack();
             return response()->json(['success' => false, 'error' => false, 'message' => $th->getMessage()]);
         } finally {

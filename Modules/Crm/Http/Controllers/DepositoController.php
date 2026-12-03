@@ -112,6 +112,7 @@ class DepositoController extends Controller
 
             DB::commit();
         } catch (Exception $e) {
+            report($e);
             DB::rollback();
             return response()->json([
                 'message' => 'Deposito gagal disimpan.' . $e->getMessage(),
@@ -196,6 +197,7 @@ class DepositoController extends Controller
             $deposito->save();
             DB::commit();
         } catch (Exception $e) {
+            report($e);
             DB::rollback();
             return response()->json([
                 'message' => 'Deposito gagal disimpan.' . $e->getMessage(),
@@ -243,6 +245,7 @@ class DepositoController extends Controller
                 'message' => 'Data berhasil dihapus.'
             ]);
         } catch (\Exception $e) {
+            report($e);
             DB::rollback();
             return response()->json([
                 'success' => false,

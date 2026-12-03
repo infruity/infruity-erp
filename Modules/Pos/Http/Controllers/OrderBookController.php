@@ -152,6 +152,7 @@ class OrderBookController extends Controller
                 'message' => 'Data berhasil dihapus.'
             ]);
         } catch (\Exception $e) {
+            report($e);
             DB::rollback();
             return response()->json([
                 'success' => false,
@@ -269,6 +270,7 @@ class OrderBookController extends Controller
                 'is_parcel' => $isParcelOrder
             ]);
         } catch (\Throwable $e) {
+            report($e);
             DB::rollBack();
             DocumentNumber::unlock('order-book');
             DB::disconnect();
@@ -424,6 +426,7 @@ class OrderBookController extends Controller
             return $data; // ✅ Hanya array, tidak pernah JsonResponse
 
         } catch (\Exception $e) {
+            report($e);
             return [
                 'error' => 'Exception: ' . $e->getMessage(),
                 'items' => []

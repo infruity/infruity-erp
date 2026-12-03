@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Str;
 use Modules\Master\Entities\Product;
 use Tests\Support\QaFixtures;
@@ -87,8 +88,12 @@ class PosDefaultPackagingTest extends TestCase
     {
         $this->runMigration();
         $basket = $this->makePackaging('Keranjang', false);
+        Exceptions::fake();
 
         $response = $this->saveParcel($basket);
+
+        // The refusal also reaches the log, so it can be traced on the server.
+        Exceptions::assertReported(fn (\Exception $e) => str_contains($e->getMessage(), 'tidak mencukupi'));
 
         $this->assertNotSame(200, $response->status());
         $this->assertStringContainsString('tidak mencukupi', (string) $response->json('message'));

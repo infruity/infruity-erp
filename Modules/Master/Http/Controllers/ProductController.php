@@ -323,6 +323,7 @@ class ProductController extends Controller
             }
             DB::commit();
         } catch (Exception $e) {
+            report($e);
             DB::rollback();
             return redirect()->back()->withInput($request->all())
                 ->with('error', 'Pembuatan Product gagal' . $e->getMessage());
@@ -817,6 +818,7 @@ class ProductController extends Controller
 
             DB::commit();
         } catch (Exception $e) {
+            report($e);
             DB::rollback();
             return redirect()->back()->withInput($request->all())
                 ->with('error', 'Update Product gagal' . $e->getMessage());
@@ -860,6 +862,7 @@ class ProductController extends Controller
                 'message' => 'Data berhasil dihapus.',
             ]);
         } catch (\Exception $e) {
+            report($e);
             DB::rollback();
             return response()->json([
                 'success' => false,
@@ -909,6 +912,7 @@ class ProductController extends Controller
                 'message' => 'Harga berhasil diperbarui.',
             ]);
         } catch (\Exception $e) {
+            report($e);
             DB::rollback();
             return response()->json([
                 'success' => false,
@@ -983,6 +987,7 @@ class ProductController extends Controller
                 'message' => 'Variant berhasil disimpan.',
             ]);
         } catch (\Exception $e) {
+            report($e);
             DB::rollback();
             return response()->json([
                 'success' => false,
@@ -1019,6 +1024,7 @@ class ProductController extends Controller
             $variant->save();
             DB::commit();
         } catch (\Exception $e) {
+            report($e);
             DB::rollback();
             return response()->json(['message' => 'Gagal memperbarui variant: ' . $e->getMessage()], 500);
         }
@@ -1052,6 +1058,7 @@ class ProductController extends Controller
             $variant->delete();
             DB::commit();
         } catch (\Exception $e) {
+            report($e);
             DB::rollBack();
             return response()->json(['message' => 'Gagal menghapus variant: ' . $e->getMessage()], 500);
         }
@@ -1285,6 +1292,7 @@ class ProductController extends Controller
             $count = count($productBranch);
             return response()->json(['message' => "Berhasil menggenerate harga cabang. $count data ditambahkan."]);
         } catch (\Exception $e) {
+            report($e);
             DB::rollBack();
             return response()->json([
                 'message' => 'Gagal menggenerate harga cabang: ' . $e->getMessage(),
