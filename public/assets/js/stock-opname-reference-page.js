@@ -174,3 +174,44 @@ function initStockOpnameReference() {
         else if (!event.shiftKey && document.activeElement===last) {event.preventDefault();first?.focus();}
     });
 }
+
+/* Below 1280px a row is swiped left to reveal "Hapus"; wider screens keep it in the detail popup. */
+function initStockOpnameSwipe(table, remove) {
+    'use strict';
+    let start = null, open = null, swipedAt = 0;
+    function close() {
+        if (!open) return;
+        open.classList.remove('is-open');
+        open.querySelector('.so-swipe__delete')?.setAttribute('tabindex', '-1');
+        open = null;
+    }
+    table.addEventListener('pointerdown', event => {
+        const row = event.target.closest('.so-row');
+        const wrap = row?.parentElement;
+        start = wrap?.querySelector('.so-swipe__delete') && !window.matchMedia('(min-width: 1280px)').matches
+            ? {wrap, x: event.clientX, y: event.clientY} : null;
+    });
+    table.addEventListener('pointermove', event => {
+        if (!start) return;
+        const dx = event.clientX - start.x;
+        if (Math.abs(dx) < 35 || Math.abs(dx) < Math.abs(event.clientY - start.y)) return;
+        if (open !== start.wrap) close();
+        if (dx < 0) {
+            open = start.wrap;
+            open.classList.add('is-open');
+            open.querySelector('.so-swipe__delete').setAttribute('tabindex', '0');
+        } else close();
+        swipedAt = Date.now();
+    });
+    ['pointerup', 'pointercancel'].forEach(type => table.addEventListener(type, () => { start = null; }));
+    // Capture phase: runs before the row's own onclick, so it can hold the popup back.
+    table.addEventListener('click', event => {
+        const button = event.target.closest('[data-so-swipe-delete]');
+        if (button) { close(); remove(Number(button.dataset.soSwipeDelete)); return; }
+        // The click that ends a swipe, or a tap while a row is open, must not open the popup.
+        const justSwiped = Date.now() - swipedAt < 400;
+        if (!justSwiped && !open) return;
+        event.stopPropagation();
+        if (!justSwiped) close();
+    }, true);
+}

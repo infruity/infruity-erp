@@ -1247,7 +1247,13 @@
                 ? `<span class="so-row__value ${tone}">${escapeHtml(formatSignedRupiah(info.value))}</span>`
                 : '';
 
+            // Master only, like the popup's button: the row is swiped left to reveal "Hapus".
+            const remove = @json(check_access('stock-opname.destroy'))
+                ? `<button type="button" class="so-swipe__delete" data-so-swipe-delete="${info.id}" tabindex="-1"><i class="ph-bold ph-trash" aria-hidden="true"></i><span>Hapus</span></button>`
+                : '';
+
             return `
+                <div class="so-swipe">${remove}
                 <div class="so-row" role="button" tabindex="0" data-so-id="${info.id}"
                     onclick="openStockDetail(${info.id})"
                     onkeydown="if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); openStockDetail(${info.id}); }">
@@ -1259,6 +1265,7 @@
                         <span class="so-row__diff ${tone}">${escapeHtml(formatSignedStockQty(info.diff))} <small>${escapeHtml(info.unit)}</small></span>
                         ${value}
                     </div>
+                </div>
                 </div>
             `;
         }
@@ -1386,6 +1393,7 @@
                 }]
             });
             initStockOpnameReference();
+            initStockOpnameSwipe(document.getElementById('transaction-table'), deleteProduct);
 
             $('#kt_stock_opname_discussion_form').on('submit', function(e) {
                 e.preventDefault();
