@@ -404,7 +404,7 @@ class UserPermissionOverridesTest extends TestCase
         $this->assertStringContainsString("method: 'DELETE'", $view);
     }
 
-    public function test_only_the_master_account_may_delete(): void
+    public function test_an_operator_may_not_delete_but_the_master_account_may(): void
     {
         $this->assertTrue(RoleMenu::isDeletePermission('products.destroy'));
         $this->assertTrue(RoleMenu::isDeletePermission('production.delete-detail'));
@@ -415,5 +415,32 @@ class UserPermissionOverridesTest extends TestCase
         session(['role' => ['id_role' => 1]]);
         $this->assertFalse(RoleMenu::checkAccess('role.destroy'));
         $this->deleteJson('/user/201/permissions')->assertStatus(403);
+    }
+
+    public function test_an_administrator_may_delete_like_the_master_account(): void
+    {
+        DB::table('user_permissions')->insert(['id_user' => 201, 'permission' => 'products.index', 'is_allowed' => false]);
+
+        $this->actingAs(User::findOrFail(202));
+        session(['role' => ['id_role' => 1]]);
+
+        $this->assertFalse(RoleMenu::isMasterAccount());
+        $this->assertTrue(RoleMenu::mayDelete());
+        $this->assertTrue(RoleMenu::checkAccess('role.destroy'));
+        $this->deleteJson('/user/201/permissions')->assertOk();
+        $this->assertSame(0, DB::table('user_permissions')->where('id_user', 201)->count());
+    }
+
+    public function test_an_operator_cannot_delete_even_when_the_session_claims_administrator(): void
+    {
+        DB::table('role_menu')->insert(['id_role' => 2, 'permission' => 'products.destroy']);
+        DB::table('user_permissions')->insert(['id_user' => 200, 'permission' => 'role.destroy', 'is_allowed' => true]);
+
+        $this->actingAs(User::findOrFail(200));
+        session(['role' => ['id_role' => 1]]);
+
+        $this->assertFalse(RoleMenu::mayDelete());
+        $this->assertFalse(RoleMenu::checkAccess('products.destroy'));
+        $this->assertFalse(RoleMenu::checkAccess('role.destroy'));
     }
 }
