@@ -255,9 +255,10 @@ class PosController extends Controller
 
         try {
             DB::beginTransaction();
+            // Any account of the branch may delete a saved Pending sale; an autosave (temp) only its own account.
             $pos = PosModel::whereIn('branch_id', UserBranch::getUserBranch())
-                ->where('created_by', Auth::id())
-                ->whereIn('status', ['temp', 'draft', 'pending'])
+                ->where(fn ($query) => $query->whereIn('status', ['draft', 'pending'])
+                    ->orWhere(fn ($own) => $own->where('status', 'temp')->where('created_by', Auth::id())))
                 ->lockForUpdate()->findOrFail($id);
             if (Payment::where('pos_id', $id)->exists()) {
                 throw ValidationException::withMessages(['transaction_id' => 'Transaksi yang memiliki pembayaran tidak dapat dihapus.']);
@@ -771,7 +772,9 @@ class PosController extends Controller
             }
 
             if ($pos) {
-                if ((int) $pos->created_by !== (int) $userId
+                // A saved Pending sale may be finished by any account of its branch; an autosave in progress
+                // (temp) stays with the account that is typing it.
+                if (($pos->status === 'temp' && (int) $pos->created_by !== (int) $userId)
                     || ($pos->branch_id !== null && (int) $pos->branch_id !== (int) $data['branch_id'])
                     || ($pos->branch_id !== null && ! in_array((int) $pos->branch_id, array_map('intval', $allowedBranches), true))) {
                     abort(403, 'Transaksi ini tidak dapat diubah.');
@@ -836,6 +839,7 @@ class PosController extends Controller
                 $pos->delivery_address_snapshot = null;
             }
             $pos->created_at = now();
+            $pos->updated_by = $userId;
             $pos->save();
             $this->deleteDuplicatePosDrafts($userId, $invoiceNumber, $pos->id);
 
