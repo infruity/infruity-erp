@@ -169,7 +169,7 @@ trait QaFixtures
         session(['role' => ['id_role' => $roleId, 'nm_role' => $name]]);
     }
 
-    /** Deleting is reserved for this account (DeleteOnlyForMaster). */
+    /** The master account; it may always delete (DeleteOnlyForMaster). */
     protected function actAsMasterAccount(): User
     {
         $user = User::withoutGlobalScope('is_aktif')->where('email', 'master@infruity.com')->first()

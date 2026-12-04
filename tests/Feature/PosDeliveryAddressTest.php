@@ -109,7 +109,7 @@ final class PosDeliveryAddressTest extends TestCase
         $this->assertSame('Alamat lama', DB::table('customer')->where('id', 10)->value('address'));
     }
 
-    public function test_deletion_keeps_the_existing_master_account_restriction(): void
+    public function test_a_cashier_still_cannot_delete_an_address(): void
     {
         $id = $this->postJson('/pos/payment/1/addresses', $this->values())->assertOk()->json('selected_id');
         $user = User::findOrFail(7);
