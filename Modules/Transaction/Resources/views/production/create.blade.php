@@ -2,7 +2,7 @@
 @section('title', 'Produksi')
 
 @section('content')
-    @php($productionCreateReference = request()->routeIs('production.create', 'production.edit'))
+    @php($productionCreateReference = request()->routeIs('production.create', 'production.edit') || ! empty($productionViewOnly))
     @if($productionCreateReference)
         <link rel="stylesheet" href="{{ asset('assets/css/production-form-reference.css') }}?v={{ filemtime(public_path('assets/css/production-form-reference.css')) }}">
     @endif
