@@ -37,7 +37,7 @@ test('edit overlay has the reference sheet header, employee fields, and pinned a
     assert.match(view, /aria-modal="true"/);
     assert.match(view, /Edit Karyawan/);
     assert.match(view, /max-h-\[90dvh\]/);
-    assert.match(view, /x-html="formHtml"/);
+    assert.match(view, /x-ref="formHost"/);
     assert.match(view, /@include\('master::staff\.form-fields'/);
     assert.match(view, /@staff-edit-open\.window=/);
     assert.match(view, /@keydown\.escape\.window=/);
@@ -88,6 +88,39 @@ test('staff edit overlay fetches an authorized form fragment and preserves list 
     app.closeStaffEdit();
     assert.equal(app.drawerOpen, false);
     assert.deepEqual(historyCalls.at(-1), ['back']);
+});
+
+test('the fetched edit form is not rendered through x-html, so picking a value cannot rebuild it', () => {
+    // x-html starts the injected form inside its own effect: every value the date picker read while starting became
+    // a dependency of that effect, so picking a date replaced the whole form and wiped what had been typed.
+    const markup = fs.readFileSync(editOverlayPath, 'utf8').replace(/\{\{--[\s\S]*?--\}\}/g, '');
+    assert.doesNotMatch(markup, /x-html/);
+    assert.match(markup, /x-ref="formHost"[^>]*>@if \(\$data\)@include\('master::staff\.form-fields'/);
+});
+
+test('opening another employee replaces the form the server rendered after a failed save', async () => {
+    const location = new URL('http://127.0.0.1:8000/staff/17/edit');
+    let respond;
+    const context = {
+        URL,
+        URLSearchParams,
+        window: {location, history: {state: null, pushState() {}, replaceState() {}, back() {}}},
+        document: {body: {classList: {toggle() {}}}},
+        fetch: () => new Promise(resolve => { respond = resolve; }),
+    };
+    vm.runInNewContext(`${extractScript(editScriptPath)}\nglobalThis.staffEditOverlay = window.staffEditOverlay;`, context);
+    const app = context.staffEditOverlay(true, 17, '/staff', '/staff');
+    const host = {innerHTML: '<form action="/staff/17"></form>'};
+    app.$refs = {formHost: host};
+
+    app.init();
+    assert.equal(host.innerHTML, '<form action="/staff/17"></form>', 'the failed form keeps its entries on load');
+
+    const pending = app.openStaffEdit({id: 18});
+    assert.equal(host.innerHTML, '', 'the other employee never sees the previous form');
+    respond({ok: true, redirected: false, text: async () => '<form action="/staff/18"></form>'});
+    await pending;
+    assert.equal(host.innerHTML, '<form action="/staff/18"></form>');
 });
 
 test('both staff overlay scripts parse as browser JavaScript', () => {

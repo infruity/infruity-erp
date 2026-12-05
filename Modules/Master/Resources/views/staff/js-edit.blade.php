@@ -16,6 +16,12 @@ window.staffEditOverlay = function (initialOpen = false, initialId = null, retur
             this.syncBodyScroll();
         },
 
+        // Replacing the host's content also drops the form the server rendered into it (the page after a failed save).
+        setFormHtml(html) {
+            this.formHtml = html;
+            if (this.$refs?.formHost) this.$refs.formHost.innerHTML = html;
+        },
+
         editIndexPath() {
             return new URL(this.editIndexUrl, window.location.origin).pathname.replace(/\/$/, '');
         },
@@ -43,7 +49,7 @@ window.staffEditOverlay = function (initialOpen = false, initialId = null, retur
             const id = String(record.id);
             const editUrl = this.editUrl(id);
             this.currentId = id;
-            this.formHtml = '';
+            this.setFormHtml('');
             this.loadError = '';
             this.drawerOpen = true;
             this.syncBodyScroll();
@@ -77,7 +83,7 @@ window.staffEditOverlay = function (initialOpen = false, initialId = null, retur
                 if (!response.ok || response.redirected) throw new Error('Form edit karyawan gagal dimuat.');
                 const html = await response.text();
                 if (requestId !== this.requestId || String(this.currentId) !== String(id) || !this.drawerOpen) return;
-                this.formHtml = html;
+                this.setFormHtml(html);
             } catch (error) {
                 if (requestId !== this.requestId || String(this.currentId) !== String(id)) return;
                 this.loadError = error.message || 'Form edit karyawan gagal dimuat.';
@@ -103,7 +109,7 @@ window.staffEditOverlay = function (initialOpen = false, initialId = null, retur
             const target = new URL(this.returnUrl || this.editIndexUrl, window.location.origin);
             window.history.replaceState(window.history.state, '', `${target.pathname}${target.search}${target.hash}`);
             this.currentId = null;
-            this.formHtml = '';
+            this.setFormHtml('');
         },
 
         syncFromUrl() {
@@ -111,7 +117,7 @@ window.staffEditOverlay = function (initialOpen = false, initialId = null, retur
             if (!id) {
                 this.drawerOpen = false;
                 this.currentId = null;
-                this.formHtml = '';
+                this.setFormHtml('');
                 this.loading = false;
                 this.loadError = '';
                 this.pushedHistoryEntry = false;
@@ -126,7 +132,7 @@ window.staffEditOverlay = function (initialOpen = false, initialId = null, retur
             this.pushedHistoryEntry = Boolean(window.history.state?.staffEditOverlay);
             this.syncBodyScroll();
             if (!alreadyOpen) {
-                this.formHtml = '';
+                this.setFormHtml('');
                 this.loadForm(id);
             }
         },

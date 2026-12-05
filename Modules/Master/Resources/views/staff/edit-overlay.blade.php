@@ -20,13 +20,11 @@
                 <button type="button" @click="closeStaffEdit()" aria-label="Tutup form edit karyawan" class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gray-100 text-gray-500 transition-colors hover:bg-gray-200"><i class="ph-bold ph-x text-base"></i></button>
             </div>
 
-            @if ($data)
-                @include('master::staff.form-fields', ['insideOverlay' => true, 'cancelAction' => 'closeStaffEdit()'])
-            @else
-                <div x-show="loading && !formHtml" class="flex flex-1 items-center justify-center bg-gray-50/60 text-sm text-gray-500">Memuat data karyawan...</div>
-                <p x-show="loadError" x-cloak role="alert" class="mx-5 mt-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs text-red-700" x-text="loadError"></p>
-                <div x-show="formHtml" x-cloak x-html="formHtml" class="flex min-h-0 flex-1 flex-col"></div>
-            @endif
+            <div x-show="loading && !formHtml" x-cloak class="flex flex-1 items-center justify-center bg-gray-50/60 text-sm text-gray-500">Memuat data karyawan...</div>
+            <p x-show="loadError" x-cloak role="alert" class="mx-5 mt-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs text-red-700" x-text="loadError"></p>
+            {{-- Filled by setFormHtml(), never by x-html: x-html starts the injected form inside its own effect, so every
+                 value the form's components read (the picked date, the search boxes) made it re-render the form from scratch. --}}
+            <div x-ref="formHost" data-staff-edit-form-host class="flex min-h-0 flex-1 flex-col empty:hidden">@if ($data)@include('master::staff.form-fields', ['insideOverlay' => true, 'cancelAction' => 'closeStaffEdit()'])@endif</div>
         </section>
     </div>
 </template>
