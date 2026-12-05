@@ -123,6 +123,7 @@
                 <strong :class="line.tone === 'negative' ? 'is-negative' : (line.tone === 'positive' ? 'is-positive' : '')" x-text="line.value"></strong>
             </div>
         </template>
+        <p x-show="balancingNote" x-cloak class="report-mobile-summary__note" x-text="balancingNote"></p>
         <div x-show="infoOpen" x-cloak @click.outside="infoOpen = false" x-transition:enter="report-mobile-info--enter" x-transition:enter-start="report-mobile-info--from" x-transition:enter-end="report-mobile-info--to" x-transition:leave="report-mobile-info--leave" x-transition:leave-start="report-mobile-info--to" x-transition:leave-end="report-mobile-info--from" class="report-mobile-info"><span class="report-mobile-info__icon"><i class="ph-bold ph-warning-circle" aria-hidden="true"></i></span><div class="report-mobile-info__text"><span x-show="config.type === 'asset'">Nilai rupiah pada laporan aset dihitung berdasarkan <strong>Nilai HPP</strong>, bukan harga jual.</span><span x-show="config.type === 'loss'">Nilai rupiah pada barang buang dihitung berdasarkan <strong>Nilai HPP</strong>, bukan harga jual.</span></div><button type="button" class="report-mobile-info__close" @click="infoOpen = false" aria-label="Tutup"><i class="ph-bold ph-x" aria-hidden="true"></i></button></div>
     </div>
 
