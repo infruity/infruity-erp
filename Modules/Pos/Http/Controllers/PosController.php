@@ -11,6 +11,8 @@ use App\Support\PosDiscount;
 use App\Support\PosSettlement;
 use App\Support\PosStockCheck;
 use App\Support\PosVoucher;
+use App\Support\ProductHpp;
+use Illuminate\Support\Facades\Log;
 
 use Illuminate\Contracts\Support\Renderable;
 use Illuminate\Http\Request;
@@ -249,6 +251,9 @@ class PosController extends Controller
      */
     public function destroy($id)
     {
+        if (config('features.pos_trial_full_delete')) {
+            return $this->destroyInTrial($id);
+        }
         if ($denied = $this->requireAccess('pos.destroy')) {
             return $denied;
         }
@@ -295,6 +300,52 @@ class PosController extends Controller
                 'message' => 'Gagal menghapus data: ' . $e->getMessage(),
             ], 500);
         }
+    }
+
+    /**
+     * Trial mode only (features.pos_trial_full_delete): removes a sale in any status. The sale, its lines and its
+     * payments are soft deleted, so stock, cash and reports stop counting them but the rows can still be restored.
+     */
+    private function destroyInTrial($id)
+    {
+        if ($denied = $this->requireAccess('pos.index')) {
+            return $denied;
+        }
+
+        $branches = UserBranch::getUserBranch();
+        $found = PosModel::whereIn('branch_id', $branches)->findOrFail($id);
+
+        StockLock::during([$found->branch_id, $found->branch_process_id], fn () => DB::transaction(function () use ($id, $branches) {
+            $pos = PosModel::whereIn('branch_id', $branches)->lockForUpdate()->findOrFail($id);
+            Log::warning('POS trial delete', [
+                'pos_id' => $pos->id, 'user_id' => Auth::id(), 'status' => $pos->status, 'total' => $pos->total,
+                'payment_ids' => Payment::where('pos_id', $pos->id)->pluck('id')->all(),
+            ]);
+
+            // The deposit voucher this sale used goes back to the customer.
+            if ($pos->deposito_id && $pos->voucher_qty > 0) {
+                Deposito::whereKey($pos->deposito_id)->lockForUpdate()->first()?->increment('voucher_qty', $pos->voucher_qty);
+            }
+
+            $productions = Production::where('pos_id', $pos->id);
+            $produced = (clone $productions)->pluck('product_id');
+            ProductionParcelDetail::where('pos_id', $pos->id)->delete();
+            ProductionDetail::whereIn('production_id', (clone $productions)->pluck('id'))->delete();
+            $productions->delete();
+            PosDetailModel::where('pos_id', $pos->id)->delete();
+            Payment::where('pos_id', $pos->id)->delete();
+
+            // Also marked canceled, for any query that looks at the status but not at deleted_at.
+            $pos->status = 'canceled';
+            $pos->save();
+            $pos->delete();
+
+            if ($produced->isNotEmpty()) {
+                ProductHpp::syncCatalog($produced);
+            }
+        }));
+
+        return response()->json(['success' => true, 'message' => 'Data berhasil dihapus.']);
     }
 
     public function savePayment(Request $request)
@@ -1635,7 +1686,8 @@ class PosController extends Controller
                     'show_url'     => url('pos/show/' . $item->id),
                     'pay_url'      => $item->status === 'paid' ? null : route('pos.payment', $item->id),
                     'edit_url'     => in_array($item->status, ['temp', 'draft'], true) ? route('pos.edit', $item->id) : null,
-                    'can_delete'   => ! in_array($item->status, ['paid', 'debt'], true) || $isOwner,
+                    'can_delete'   => config('features.pos_trial_full_delete') || (! in_array($item->status, ['paid', 'debt'], true) || $isOwner),
+                    'trial_delete' => (bool) config('features.pos_trial_full_delete'),
                 ];
 
                 return '<div class="pos-list-row">

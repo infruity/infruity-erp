@@ -15,7 +15,10 @@ class DeleteOnlyForMaster
 {
     public function handle(Request $request, Closure $next)
     {
-        if ($request->isMethod('DELETE') && $request->user() && ! RoleMenu::mayDelete()) {
+        // Trial mode opens deleting a sale, and only that, to other accounts (see config/features.php).
+        $trialSale = config('features.pos_trial_full_delete') && $request->routeIs('pos.destroy');
+
+        if (! $trialSale && $request->isMethod('DELETE') && $request->user() && ! RoleMenu::mayDelete()) {
             $message = 'Hanya akun master atau Administrator yang dapat menghapus data.';
 
             if ($request->expectsJson() || $request->ajax()) {

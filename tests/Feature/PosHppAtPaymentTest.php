@@ -137,6 +137,24 @@ class PosHppAtPaymentTest extends TestCase
         $this->assertEquals(20000, $this->ledgerCogs($this->fruit, $pos));
     }
 
+    public function test_trial_mode_deleting_a_paid_sale_returns_its_stock_and_removes_its_payment(): void
+    {
+        $this->at('09:00');
+        $pos = $this->saleOfFruit();
+        $this->pay($pos, 80000);
+        $this->assertSame(8.0, InventorySnapshot::stockAvailable([$this->fruit], $this->branch)[$this->fruit]);
+
+        // Without trial mode a paid sale stays out of reach, even for an Administrator.
+        $this->deleteJson("/pos/{$pos}")->assertNotFound();
+        config(['features.pos_trial_full_delete' => true]);
+        $this->deleteJson("/pos/{$pos}")->assertOk()->assertJson(['success' => true]);
+
+        $this->assertSame(10.0, InventorySnapshot::stockAvailable([$this->fruit], $this->branch)[$this->fruit]);
+        $this->assertEquals(0, $this->ledgerCogs($this->fruit, $pos));
+        $this->assertSoftDeleted('pos_transaction', ['id' => $pos, 'status' => 'canceled']);
+        $this->assertSame(0, DB::table('pos_payment')->where('pos_id', $pos)->whereNull('deleted_at')->count());
+    }
+
     public function test_juice_made_for_the_sale_is_costed_when_paid(): void
     {
         $juice = $this->makeProduct('Jus', 30000);
