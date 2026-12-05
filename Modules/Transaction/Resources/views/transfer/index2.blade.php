@@ -40,7 +40,9 @@
         <div class="transfer-list-scroll" :aria-busy="loading">
             <div class="transfer-list-head" x-show="rows.length"><span>{{ $receiving ? 'Asal' : 'Tujuan' }} &amp; Waktu</span><span>Pengirim / Produk</span><span style="text-align:right">Status / Nomor Pengiriman</span></div>
             <template x-for="row in rows" :key="row.id">
-                <button type="button" class="transfer-row" :class="hasDeficit(row) ? 'has-deficit' : ''" @click="openDetail(row, $event)" :aria-label="'Detail transfer ' + row.invoice_number">
+                <div class="transfer-swipe">
+                <button type="button" class="transfer-swipe-delete" x-show="row.can_delete" @click="deleteRow(row)" :tabindex="swipedId === row.id ? 0 : -1" :aria-label="'Hapus pengiriman ' + row.invoice_number"><i class="ph-bold ph-trash" aria-hidden="true"></i><span>Hapus</span></button>
+                <button type="button" class="transfer-row" :class="{'has-deficit': hasDeficit(row), 'is-swiped': swipedId === row.id}" @click="tapRow(row, $event)" @pointerdown="swipeDown(row, $event)" @pointermove="swipeMove($event)" @pointerup="swipeUp()" @pointercancel="swipeUp()" @pointerleave="swipeUp()" :aria-label="'Detail transfer ' + row.invoice_number">
                     <span class="transfer-row-branch">
                         <span class="transfer-branch-avatar" :style="branchTheme(branchName(row))" x-text="initials(branchName(row))"></span>
                         <span class="transfer-branch-copy"><strong class="transfer-branch-name" x-text="branchName(row)"></strong><span class="transfer-row-date" x-text="rowDate(row)"></span></span>
@@ -48,6 +50,7 @@
                     <span class="transfer-desktop-meta"><span x-text="row.staff_name || '—'"></span><br><small x-text="row.items.length + ' produk'"></small></span>
                     <span class="transfer-row-amount"><span class="transfer-row-status-line"><i class="ph-fill ph-warning-circle transfer-row-warning" x-show="hasDeficit(row)" x-cloak title="Terdapat Selisih Kurang" aria-hidden="true"></i><span class="transfer-row-status" :class="row.status === 'selesai' ? 'is-final' : (['pending','proses'].includes(row.status) ? 'is-pending' : '')" x-text="statusLabel(row.status)"></span></span><strong class="transfer-row-total" x-text="row.invoice_number"></strong></span>
                 </button>
+                </div>
             </template>
             <div class="transfer-list-state" x-show="loading && !rows.length" role="status"><i class="ph ph-circle-notch" aria-hidden="true"></i><p>Memuat transfer stok...</p></div>
             <div class="transfer-list-state" x-show="error" x-cloak role="alert"><h2>Daftar transfer belum dapat dimuat</h2><p x-text="error"></p><button type="button" class="transfer-text-button" @click="load(rows.length > 0)">Coba lagi</button></div>

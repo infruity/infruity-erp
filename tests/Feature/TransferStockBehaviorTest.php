@@ -124,6 +124,19 @@ class TransferStockBehaviorTest extends TestCase
         $this->assertSame(4.0, $this->stock($this->destination), 'second receipt must not add stock again');
     }
 
+    public function test_admin_deleting_a_received_transfer_restores_both_branches(): void
+    {
+        $transferId = $this->send();
+        $this->receive($transferId, 3)->assertOk();
+        $this->actAsMasterAccount();
+        DB::table('user_branch')->updateOrInsert(['user_id' => auth()->id(), 'branch_id' => $this->origin]);
+
+        $this->deleteJson("/transfer-pengirim/delete/{$transferId}")->assertOk()->assertJson(['success' => true]);
+
+        $this->assertSame(10.0, $this->stock($this->origin));
+        $this->assertSame(0.0, $this->stock($this->destination));
+    }
+
     public function test_sending_more_than_origin_stock_is_refused_and_nothing_is_created(): void
     {
         $payload = $this->payload([
