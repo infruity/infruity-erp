@@ -7,7 +7,7 @@
     $posCreateHeader = request()->routeIs('pos.create');
     $orderBookFormHeader = request()->routeIs('order-book.create', 'order-book.edit');
     $notaFormHeader = request()->routeIs('setting-nota.index') && request()->filled('cabang_filter');
-    $transactionFormHeader = $productionCreateHeader || $posCreateHeader || $orderBookFormHeader || $transferFormHeader || $sortirFormHeader || $arusKasFormHeader || request()->routeIs('wholesale.create', 'wholesale.edit');
+    $transactionFormHeader = $productionCreateHeader || $posCreateHeader || $orderBookFormHeader || $transferFormHeader || $sortirFormHeader || $arusKasFormHeader || request()->routeIs('wholesale.create', 'wholesale.edit', 'wholesale.show', 'wholesale-show');
     $transactionBackRoute = $posCreateHeader ? 'pos.index' : ($arusKasFormHeader ? 'arus-kas.index' : ($transferFormHeader ? request()->segment(1) . '.index' : ($sortirFormHeader ? 'sortir.index' : 'wholesale.index')));
     $transactionBackLabel = $posCreateHeader ? 'Kembali ke Kasir / POS' : ($arusKasFormHeader ? 'Kembali ke Arus Kas' : ($transferFormHeader ? 'Kembali ke Pindah Stok' : ($sortirFormHeader ? 'Kembali ke Sortir Barang' : 'Kembali ke Pengadaan')));
     if ($notaFormHeader) {

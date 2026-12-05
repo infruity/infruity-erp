@@ -177,7 +177,7 @@
         .select2-dropdown.wholesale-branch-dropdown .select2-results__option[aria-selected="true"],
         .select2-dropdown.wholesale-branch-dropdown .select2-results__option--selected { background:#f9fafb; color:#059669; font-weight:600; }
         .select2-dropdown.wholesale-branch-dropdown .select2-results__option[aria-selected="true"]::after,
-        .select2-dropdown.wholesale-branch-dropdown .select2-results__option--selected::after { content:""; position:absolute; right:14px; top:50%; width:6px; height:6px; border-radius:50%; background:#10b981; -webkit-mask:none; mask:none; transform:translateY(-50%); }
+        .select2-dropdown.wholesale-branch-dropdown .select2-results__option--selected::after { content:none !important; display:none !important; }
         .wholesale-procurement #branch_id + .select2-container--open .select2-selection--single { border-color:#10b981; box-shadow:0 0 0 1px #10b981; }
         .wholesale-procurement.is-create-mode #branch_id + .select2-container .select2-selection--single { position:relative; background-image:none; }
         .wholesale-procurement.is-create-mode #branch_id + .select2-container .select2-selection__arrow { display:none; }
@@ -277,10 +277,10 @@
             .wholesale-procurement.is-create-mode .wholesale-summary .row { display:flex; gap:12px !important; margin-top:14px !important; }
             .wholesale-procurement.is-create-mode .wholesale-summary .row > .col { display:contents; }
             .wholesale-procurement.is-create-mode .wholesale-summary .wholesale-summary-icons { display:flex; gap:12px; flex:none; }
-            .wholesale-procurement.is-create-mode .wholesale-summary .btn.wholesale-summary-icon { display:inline-flex; flex:none; align-items:center; justify-content:center; width:44px !important; height:44px; padding:0; border:1px solid #d1d5db !important; border-radius:12px; background:#fff !important; box-shadow:none !important; color:#1f2937 !important; font-size:18px; text-decoration:none; }
+            .wholesale-procurement.is-create-mode .wholesale-summary .btn.wholesale-summary-icon { display:inline-flex; flex:none; align-items:center; justify-content:center; width:44px !important; height:44px; padding:0 !important; border:1px solid #d1d5db !important; border-radius:12px; background:#fff !important; box-shadow:none !important; color:#1f2937 !important; font-size:18px; text-decoration:none; }
             .wholesale-procurement.is-create-mode .wholesale-summary .btn.wholesale-summary-icon:hover { border-color:#34a684 !important; }
             .wholesale-procurement.is-create-mode .wholesale-summary .btn-success:disabled { background:#e5e7eb !important; border:0 !important; color:#6b7280 !important; box-shadow:none !important; cursor:not-allowed; opacity:1; }
-            .wholesale-procurement.is-create-mode .wholesale-summary .wholesale-summary-icon i { display:inline-block !important; color:#1f2937 !important; font-size:18px !important; line-height:1; }
+            .wholesale-procurement.is-create-mode .wholesale-summary .wholesale-summary-icon i { display:inline-block !important; padding:0 !important; color:#1f2937 !important; font-size:18px !important; line-height:1; }
             .wholesale-procurement.is-create-mode .wholesale-summary .btn { flex:1 1 0%; width:auto !important; height:44px; padding:0 12px; font-size:12px; line-height:16px; }
             .wholesale-procurement.is-create-mode .wholesale-summary .btn-primary { border:1px solid #e5e7eb !important; color:#1f2937 !important; box-shadow:0 1px 2px 0 rgba(0,0,0,.05) !important; }
             .wholesale-procurement.is-create-mode .wholesale-summary .btn-success { border:0 !important; box-shadow:0 4px 6px -1px rgba(11,89,91,.15), 0 2px 4px -2px rgba(11,89,91,.15) !important; }
@@ -289,24 +289,30 @@
             body:has(.wholesale-procurement.is-create-mode) main { overflow-y:auto; }
             .wholesale-procurement.is-create-mode .wholesale-products-card { flex:none; min-height:260px; }
         }
+        /* Result of a finished purchase: the create layout, read only, with Kembali as its one action. */
+        .wholesale-procurement.is-view-mode .wholesale-summary .btn.wholesale-summary-back { display:inline-flex; width:100% !important; min-height:44px; align-items:center; justify-content:center; border:0 !important; border-radius:12px; background:#0b595b !important; color:#fff !important; font-size:12px; font-weight:700; text-decoration:none; }
+        .wholesale-procurement.is-view-mode .wholesale-cart-item:disabled { opacity:1; cursor:default; }
+        /* Tambah Pengadaan and the result page: two cards, 16px apart and 16px above the footer. The Cabang label and list title are sized like a product name. */
+        @media (max-width:767.98px) {
+            .wholesale-procurement.is-sized-titles.is-create-mode > .card.card-body { margin-bottom:16px !important; }
+            .wholesale-procurement.is-sized-titles.is-create-mode .wholesale-edit-content > .card.wholesale-products-card { margin-bottom:16px !important; }
+        }
+        .wholesale-procurement.is-sized-titles.is-create-mode .wholesale-products-card .wholesale-products-heading { padding:16px; }
+        .wholesale-procurement.is-sized-titles.is-create-mode .wholesale-products-card .wholesale-products-heading h2 { color:#111827; font-size:14px; font-weight:700; line-height:20px; letter-spacing:normal; }
+        .wholesale-procurement.is-sized-titles.is-create-mode .card .form-label { color:#111827; font-size:14px; font-weight:700; line-height:20px; }
         @if (request()->routeIs('wholesale.create', 'wholesale.edit', 'wholesale.show', 'wholesale-show'))
             @media (max-width: 767.98px) { .erp-mobile-nav { display:none !important; } }
         @endif
     </style>
 
     <!--begin::Aside column-->
-    <div @if ($isWholesaleReadOnly) id="printable-po" @endif class="wholesale-procurement w-100 flex-lg-row-auto {{ $isWholesaleEdit ? 'is-edit-mode is-create-mode' : ($isWholesaleCreate ? 'is-create-mode' : '') }}" x-data="posApp()" x-init="init()">
+    <div @if ($isWholesaleReadOnly) id="printable-po" @endif class="wholesale-procurement w-100 flex-lg-row-auto {{ $isWholesaleEdit ? 'is-edit-mode is-create-mode' : ($isWholesaleCreate ? 'is-sized-titles is-create-mode' : ($isWholesaleReadOnly ? 'is-view-mode is-sized-titles is-create-mode' : '')) }}" x-data="posApp()" x-init="init()">
         <div class="wholesale-form-heading">
             <div>
                 <h1>{{ request()->routeIs('wholesale.edit') ? 'Edit Pengadaan' : (request()->routeIs('wholesale.show', 'wholesale-show') ? 'Detail Pengadaan' : 'Tambah Pengadaan') }}</h1>
                 <p>{{ $isWholesaleReadOnly ? 'Detail cabang tujuan dan bahan pada transaksi ini.' : 'Atur cabang tujuan dan daftar bahan untuk transaksi ini.' }}</p>
             </div>
             <div class="d-flex align-items-center gap-2 wholesale-no-print">
-                @if ($isWholesaleReadOnly)
-                    <button type="button" class="wholesale-form-print" onclick="window.print()" aria-label="Cetak detail pengadaan">
-                        <i class="ph ph-printer" aria-hidden="true"></i><span>Cetak</span>
-                    </button>
-                @endif
                 <a href="{{ route('wholesale.index') }}" class="wholesale-form-back" aria-label="Kembali ke Pengadaan"><i class="ph ph-arrow-left"></i><span>Kembali</span></a>
             </div>
         </div>
@@ -350,26 +356,11 @@
                             <!--end::Editor-->
                         </div>
                     </div>
-                    @if ($isWholesaleReadOnly)
-                        <div class="col-md-12 mb-3">
-                            <div class="fv-row">
-                                <label class="form-label">Status</label>
-                                @php
-                                    [$statusLabel, $statusClass] = match ($data->status) {
-                                        'temp', 'draft', 'posting' => ['Pending', 'wholesale-status-pending'],
-                                        'complete' => ['Selesai', 'wholesale-status-complete'],
-                                        default => [ucfirst($data->status ?: 'Tidak diketahui'), 'wholesale-status-muted'],
-                                    };
-                                @endphp
-                                <span class="wholesale-detail-status {{ $statusClass }}">{{ $statusLabel }}</span>
-                            </div>
-                        </div>
-                    @endif
                 </div>
                 <!--end::Input group-->
             </div>
         </div>
-        <div class="{{ ($isWholesaleEdit || $isWholesaleCreate) ? 'wholesale-edit-content' : '' }}">
+        <div class="wholesale-edit-content">
             <div class="card card-body wholesale-products-card mb-3">
                 <div class="wholesale-products-heading">
                     <div>
@@ -389,18 +380,9 @@
                 @include('transaction::wholesale.segment.cart')
             </div>
 
-            @if (!$isWholesaleReadOnly)
-                <div class="card card-body wholesale-summary-card">
-                    @include('transaction::wholesale.segment.ringkasan')
-                </div>
-            @else
-                <div class="card card-body wholesale-summary-card">
-                    <div class="wholesale-summary-total">
-                        <span>Total Pengadaan</span>
-                        <strong>Rp {{ number_format($detail->sum(fn ($item) => (float) ($item->subtotal ?? $item->total_price ?? 0)), 0, ',', '.') }}</strong>
-                    </div>
-                </div>
-            @endif
+            <div class="card card-body wholesale-summary-card">
+                @include('transaction::wholesale.segment.ringkasan')
+            </div>
 
             @if (!$isWholesaleReadOnly)
                 @include('transaction::wholesale.segment.modal-product')
