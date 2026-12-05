@@ -128,12 +128,20 @@
                     }
                     this.totalsSaving = false;
                 },
+                // A delivery (any option but "Ambil di toko") needs an address before it can be paid.
+                isPickup: @json(! $data->courier),
+                hasAddress: {{ in_array(trim((string) $data->ongkir_address), ['', '-'], true) ? 'false' : 'true' }},
+                get addressMissing() {
+                    return {{ in_array($data->status, ['temp', 'draft', 'pending'], true) ? 'true' : 'false' }} && ! this.isPickup && ! this.hasAddress;
+                },
                 loading: false,
                 paymentMethods: [],
                 paymentAttempt: null,
                 retryPending: false,
 
                 async init() {
+                    window.addEventListener('pos-pickup-change', (event) => { this.isPickup = event.detail.pickup; });
+                    window.addEventListener('pos-address-change', (event) => { this.hasAddress = event.detail.hasAddress; });
                     // The amount due follows Diskon Nota / Ongkos Kirim; a single payment row keeps matching it.
                     this.$watch('liveDue', (due) => {
                         this.totalDue = Math.max(0, this.wholeRupiah(due - Math.min(this.voucherAmount, this.liveTotal)));
@@ -381,6 +389,11 @@
                         }
                     }
 
+                    if (this.addressMissing) {
+                        Swal.fire({ icon: 'warning', title: 'Alamat belum diisi', text: 'Pengiriman dengan kurir wajib memiliki alamat. Isi alamat pengiriman dulu.' });
+                        return;
+                    }
+
                     // Ongkir diisi tapi pilihannya "Ambil di toko" (tanpa kurir).
                     const courierSelect = document.getElementById('pay_courier');
                     if (courierSelect && this.liveOngkir > 0 && (!courierSelect.value || courierSelect.value === '0')) {
@@ -471,6 +484,21 @@
 @endsection
 
 @if (in_array($data->status, ['temp', 'draft', 'pending'], true))
+<script src="{{ asset('assets/js/pos-delivery-schedule.js') }}?v={{ filemtime(public_path('assets/js/pos-delivery-schedule.js')) }}"></script>
+<script>
+    // Jadwal Pengiriman is saved on the transaction right away, like the courier (it is not part of the payment).
+    document.addEventListener('DOMContentLoaded', function () {
+        const box = document.getElementById('pay_schedule');
+        if (!box || !window.PosDeliverySchedule) return;
+        window.PosDeliverySchedule.attach(box, {
+            save: body => fetch("{{ route('pos.updateSchedule', $data->id) }}", {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': '{{ csrf_token() }}'},
+                body: JSON.stringify(body),
+            }),
+        });
+    });
+</script>
 <script>
     // Metode Pengiriman (courier or Pick Up): a dropdown like the reference. The choice is saved on the transaction right away (it is not part of the payment).
     document.addEventListener('DOMContentLoaded', function () {
@@ -490,6 +518,12 @@
             if (!customer) return;
             const chevron = customer.querySelector('.pos-pay-customer__chevron');
             customer.classList.toggle('is-locked', pickup);
+            const schedule = document.getElementById('pay_schedule');
+            // The delivery schedule stays visible but locked (see payment-schedule); only an open calendar is closed.
+            if (schedule && pickup) {
+                const pop = schedule.querySelector('[data-schedule-pop]');
+                if (pop) pop.hidden = true;
+            }
             window.dispatchEvent(new CustomEvent('pos-pickup-change', {detail: {pickup}}));
             if (chevron) chevron.hidden = pickup;
             if (pickup) {

@@ -187,7 +187,7 @@
             </section>
 
             {{-- Footer total + simpan/bayar; lembar ringkasan memuat diskon, catatan, ongkir, dan pengaturan transaksi --}}
-            @include('pos::pos.segment.ringkasan')
+            @include('pos::pos.segment.ringkasan', ['summaryOutside' => true])
         </div>
 
             @include('pos::pos.segment.modal-product', ['reference' => true])

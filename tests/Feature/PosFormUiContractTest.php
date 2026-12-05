@@ -23,7 +23,8 @@ final class PosFormUiContractTest extends TestCase
 
     private function summary(): string
     {
-        return $this->read('Modules/Pos/Resources/views/pos/segment/ringkasan.blade.php');
+        return $this->read('Modules/Pos/Resources/views/pos/segment/ringkasan.blade.php')
+            . $this->read('Modules/Pos/Resources/views/pos/segment/ringkasan-fields.blade.php');
     }
 
     public function test_form_is_a_reference_transaction_card_plus_a_shopping_list_card(): void
@@ -122,7 +123,7 @@ final class PosFormUiContractTest extends TestCase
             'addCustomer()',
             'openAddModal()',
             "@include('pos::pos.segment.cart')",
-            "@include('pos::pos.segment.ringkasan')",
+            "@include('pos::pos.segment.ringkasan', ['summaryOutside' => true])",
             "@include('pos::pos.segment.modal-product', ['reference' => true])",
             "@include('pos::pos.segment.modal-customer')",
             "@include('pos::pos.segment.modal-gift')",
