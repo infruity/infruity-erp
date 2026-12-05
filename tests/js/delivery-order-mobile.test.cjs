@@ -3,20 +3,22 @@ const assert=require('node:assert/strict');
 globalThis.ErpTone=require('../../public/assets/js/erp-tone.js');
 const cards=require('../../public/assets/js/delivery-order-mobile.js');
 
-test('mobile delivery card matches the reference customer, amount and status hierarchy',()=>{
+test('mobile delivery card matches the reference customer, schedule and status hierarchy',()=>{
     assert.deepEqual(cards.buildViewModel({
         customerName:'Kak Alvi',
         customerPhone:'+62 812-3456-8219',
         total:52000,
         deliveryStatus:'draft',
         paymentStatus:'draft',
-        courierName:'Muhammad Chamim'
+        courierName:'Muhammad Chamim',
+        scheduleDate:'2026-11-28',
+        scheduleTime:'14:30:00'
     }),{
         initials:'KA',
         customerName:'Kak Alvi',
         phoneSuffix:'8219',
         customerLabel:'Kak Alvi (8219)',
-        amountLabel:'Rp 52.000',
+        scheduleLabel:'Sab, 28 Nov 2026 14:30',
         deliveryLabel:'Belum Diterima',
         deliveryState:'unreceived',
         paymentLabel:'Belum Lunas',
@@ -120,7 +122,8 @@ test('mobile delivery card handles completed, paid orders and missing phone digi
 
     assert.equal(view.initials,'AY');
     assert.equal(view.customerLabel,'Ayu');
-    assert.equal(view.amountLabel,'Rp 7.500');
+    assert.equal(view.scheduleLabel,'Belum dijadwalkan');
+    assert.equal(cards.buildViewModel({scheduleDate:'2026-01-05'}).scheduleLabel,'Sen, 05 Jan 2026');
     assert.equal(view.deliveryLabel,'Sudah Diterima');
     assert.equal(view.paymentLabel,'Sudah Lunas');
 });

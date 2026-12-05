@@ -311,12 +311,12 @@ class UserPermissionOverridesTest extends TestCase
 
         $this->assertSame('delivery-order', $request->route()?->getName());
         $this->assertTrue(check_access('pos.create'));
-        $this->assertSame(route('pos.index'), ErpMobileAction::resolve($request)['url']);
+        $this->assertSame(route('pos.create'), ErpMobileAction::resolve($request)['url']);
 
         $html = view('components.erp.mobile-navbar')->render();
 
         $this->assertStringContainsString(
-            'href="' . route('pos.index') . '" aria-label="Tambah" title="Tambah" class="erp-mobile-nav__add"',
+            'href="' . route('pos.create') . '" aria-label="Tambah" title="Tambah" class="erp-mobile-nav__add"',
             $html
         );
     }

@@ -75,20 +75,31 @@
         };
     }
 
+    const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+    const WEEKDAYS = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
+
+    // Reads the stored text as is: going through Date would move the day across timezones.
+    function formatSchedule(date, time) {
+        const day = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(date || ''));
+        if (!day || !MONTHS[Number(day[2]) - 1]) return 'Belum dijadwalkan';
+        const weekday = WEEKDAYS[new Date(Date.UTC(Number(day[1]), Number(day[2]) - 1, Number(day[3]))).getUTCDay()];
+        const label = `${weekday}, ${day[3]} ${MONTHS[Number(day[2]) - 1]} ${day[1]}`;
+        const clock = /^(\d{2}):(\d{2})/.exec(String(time || ''));
+        return clock ? `${label} ${clock[1]}:${clock[2]}` : label;
+    }
+
     function buildViewModel(order) {
         const customerName = String(order.customerName || 'Pelanggan Umum').trim();
         const suffix = phoneSuffix(order.customerPhone);
         const delivery = deliveryState(order.deliveryStatus);
         const payment = paymentState(order.paymentStatus);
-        const total = amountValue(order.total);
-        const amount = total > 0 ? total : amountValue(order.shippingFee);
 
         return {
             initials: customerInitials(customerName),
             customerName,
             phoneSuffix: suffix,
             customerLabel: suffix ? `${customerName} (${suffix})` : customerName,
-            amountLabel: formatAmount(amount),
+            scheduleLabel: formatSchedule(order.scheduleDate, order.scheduleTime),
             deliveryLabel: delivery === 'received' ? 'Sudah Diterima' : 'Belum Diterima',
             deliveryState: delivery,
             paymentLabel: payment === 'paid' ? 'Sudah Lunas'
@@ -211,6 +222,9 @@
         return {
             orderId,
             billing: buildBillingSummary(raw),
+            // The stored columns, not the "date" cell: that one shows the current time when no schedule was saved.
+            scheduleDate: raw?.ongkir_date || '',
+            scheduleTime: raw?.ongkir_time || '',
             paymentUrl: row.querySelector('.bi-cash-stack')?.closest('a')?.getAttribute('href') || '',
             posUrl: nameLink?.getAttribute('href') || '',
             customerName: text(nameLink) || 'Pelanggan Umum',
@@ -654,7 +668,12 @@
         if (view.phoneSuffix) {
             title.append(element('span', 'delivery-order-card__phone', ` (${view.phoneSuffix})`));
         }
-        copy.append(title, element('span', 'delivery-order-card__amount', view.amountLabel));
+        const schedule = element('span', 'delivery-order-card__schedule');
+        const calendar = element('i', 'ph ph-calendar-blank');
+        calendar.setAttribute('aria-hidden', 'true');
+        schedule.title = 'Jadwal kirim';
+        schedule.append(calendar, element('span', '', view.scheduleLabel));
+        copy.append(title, schedule);
         customer.append(avatar, copy);
 
         const delivery = element('span', 'delivery-order-card__delivery', view.deliveryLabel);
@@ -665,7 +684,7 @@
 
         head.replaceChildren(customer, details);
         head.classList.add('delivery-order-card__head');
-        head.setAttribute('aria-label', `Detail pengiriman ${view.customerLabel}, ${view.deliveryLabel}`);
+        head.setAttribute('aria-label', `Detail pengiriman ${view.customerLabel}, jadwal kirim ${view.scheduleLabel}, ${view.deliveryLabel}`);
         card.classList.add('delivery-order-card');
         card.dataset.deliveryOrderCard = 'true';
         if (head.dataset.deliveryOrderDetailBound !== 'true') {
