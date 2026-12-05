@@ -39,6 +39,17 @@
     .pos-list-meta { color:#6b7280; font-size:11px; }
     #pos-table thead th { color:#6b7280; font-size:11px; font-weight:700; letter-spacing:.05em; text-transform:uppercase; }
     #pos-table tbody tr.is-openable { cursor:pointer; }
+    /* The whole row slides and "Hapus" comes in from its right edge, so the two never overlap while moving. */
+    #pos-table tbody tr.pos-swipe { position:relative; user-select:none; transition:transform .2s ease-out; }
+    /* touch-action is ignored on table rows in some browsers, so the cells and their contents carry it too. */
+    #pos-table tbody tr.pos-swipe, #pos-table tbody tr.pos-swipe * { touch-action:pan-y; }
+    #pos-table tbody tr.pos-swipe.is-swiped { transform:translateX(-72px); }
+    #pos-table .pos-swipe-delete { position:absolute; top:0; bottom:0; left:100%; display:flex; width:72px; flex-direction:column; align-items:center; justify-content:center; gap:2px; border:0; background:#ef4444; color:#fff; font-size:16px; cursor:pointer; }
+    #pos-table .pos-swipe-delete span { font-size:10px; font-weight:700; }
+    @media (max-width:1279.98px) { #pos-table_wrapper .table-responsive { overflow:hidden !important; } }
+    @media (min-width:1280px) { #pos-table tr.pos-swipe > .pos-swipe-delete { display:none; } }
+    @media (max-width:1279.98px) { [data-pos-detail] .pos-detail-delete { display:none !important; } }
+    @media (min-width:1280px) { #pos-table tr.pos-swipe > .pos-swipe-delete { display:none; } }
     #pos-table :is(thead th, tbody td):first-child { padding-left:20px; }
     #pos-table :is(thead th, tbody td):last-child { padding-right:20px; }
     #pos-table_wrapper :is(.dataTables_info, .dataTables_paginate, .dataTables_length, .dataTables_filter) { display:none !important; }
@@ -186,7 +197,7 @@
         </div>
         <x-slot:actions>
             <div class="flex w-full items-center gap-[10px] px-[24px] py-[20px]" x-show="detail">
-                <button type="button" x-show="detail && canDelete(detail)" @click="const id = detail.id; closeDetail(); deleteProduct(id)" class="flex h-[44px] cursor-pointer items-center justify-center gap-[6px] rounded-[12px] border border-[#fecaca] px-[16px] text-[14px] font-semibold text-red-600 transition hover:bg-red-50 active:scale-95"><i class="ph-bold ph-trash text-[16px]" aria-hidden="true"></i><span>Hapus</span></button>
+                <button type="button" x-show="detail && canDelete(detail)" @click="const id = detail.id; closeDetail(); deleteProduct(id)" class="pos-detail-delete flex h-[44px] cursor-pointer items-center justify-center gap-[6px] rounded-[12px] border border-[#fecaca] px-[16px] text-[14px] font-semibold text-red-600 transition hover:bg-red-50 active:scale-95"><i class="ph-bold ph-trash text-[16px]" aria-hidden="true"></i><span>Hapus</span></button>
                 <a :href="detail ? detailPrimary(detail).url : '#'" class="flex h-[44px] flex-1 cursor-pointer items-center justify-center rounded-[12px] bg-[#0b595b] text-[14px] font-bold text-white shadow-md shadow-[#0b595b]/20 transition hover:bg-[#08484a] active:scale-95"><span x-text="detail ? detailPrimary(detail).label : ''"></span></a>
             </div>
         </x-slot:actions>
@@ -319,6 +330,7 @@
                         row.classList.add('is-openable');
                         row.dataset.href = link.getAttribute('href');
                         row.dataset.detail = link.dataset.detail || '';
+                        PosListUi.addSwipeDelete(row);
                     }
                     decoratePosRow(row);
                 },
@@ -374,6 +386,8 @@
                 dataTable.page.len(PosListUi.nextLength(info.end, POS_PAGE_STEP)).draw(false);
             };
 
+            PosListUi.initSwipe(document.getElementById('pos-table'), deleteProduct);
+
             // A tap on a row opens the detail popup; the link stays a real URL for open-in-new-tab.
             $('#pos-table tbody').on('click', 'tr.is-openable', function(event) {
                 if ($(event.target).closest('button, .dropdown, .dropdown-menu').length) return;
@@ -418,7 +432,7 @@
         function deleteProduct(id) {
             Swal.fire({
                 title: 'Apakah Anda yakin?',
-                text: 'Data yang dihapus tidak bisa dikembalikan!',
+                text: @json(config('features.pos_trial_full_delete') ? 'Transaksi beserta pembayarannya akan dihapus, stok dan laporan ikut berubah.' : 'Data yang dihapus tidak bisa dikembalikan!'),
                 icon: 'warning',
                 showCancelButton: true,
                 confirmButtonText: 'Ya, hapus!',
