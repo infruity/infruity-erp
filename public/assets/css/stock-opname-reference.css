@@ -407,3 +407,15 @@ body.erp-ui [data-erp-filter-sheet][id="so-filter-sheet"][id="so-filter-sheet"][
 #kt_modal_stock_detail .so-sheet-footer .so-delete-button:hover { background:#fef2f2; }
 /* In a finished entry the delete button sits to the left of the full-width Riwayat button. */
 #kt_modal_stock_detail.is-final .so-sheet-footer .so-delete-button { order:-1; }
+
+/* Swipe a list row to delete it (master only). From 1280px up the popup keeps the delete button instead. */
+.so-swipe { position:relative; overflow:hidden; }
+.so-swipe__delete { position:absolute; top:0; right:0; bottom:0; display:flex; width:72px; flex-direction:column; align-items:center; justify-content:center; gap:2px; border:0; background:#ef4444; color:#fff; font-size:16px; cursor:pointer; }
+.so-swipe__delete span { font-size:10px; font-weight:700; }
+.so-swipe .so-row { position:relative; z-index:1; background-color:#fff; touch-action:pan-y; user-select:none; transition:transform .2s ease-out; }
+.so-swipe.is-open .so-row { transform:translateX(-72px); }
+@media (max-width:1279.98px) { #kt_modal_stock_detail .so-sheet-footer .so-delete-button { display:none; } }
+@media (min-width:1280px) { .so-swipe__delete { display:none; } }
+/* Hidden while closed, or it shows through the row's rounded corners; it stays until the row has slid back. */
+.so-swipe__delete { visibility:hidden; transition:visibility 0s .2s; }
+.so-swipe.is-open .so-swipe__delete { visibility:visible; transition:none; }
