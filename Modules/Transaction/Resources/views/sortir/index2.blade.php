@@ -34,7 +34,9 @@
         <div class="sortir-list-scroll" :class="rows.length ? 'has-rows' : 'is-empty'" :aria-busy="loading">
             <div class="sortir-list-head" x-show="rows.length"><span>Cabang &amp; Waktu</span><span>Nomor Sortir / Petugas</span><span style="text-align:right">Status / Nominal</span></div>
             <template x-for="row in rows" :key="row.id">
-                <button type="button" class="sortir-row" @click="openDetail(row, $event)" :aria-label="'Detail sortir ' + row.invoice_number">
+                <div class="sortir-swipe">
+                <button type="button" class="sortir-swipe-delete" x-show="row.can_delete" @click="deleteRow(row)" :tabindex="swipedId === row.id ? 0 : -1" :aria-label="'Hapus sortir ' + row.invoice_number"><i class="ph-bold ph-trash" aria-hidden="true"></i><span>Hapus</span></button>
+                <button type="button" class="sortir-row" :class="swipedId === row.id ? 'is-swiped' : ''" @click="tapRow(row, $event)" @pointerdown="swipeDown(row, $event)" @pointermove="swipeMove($event)" @pointerup="swipeUp()" @pointercancel="swipeUp()" @pointerleave="swipeUp()" :aria-label="'Detail sortir ' + row.invoice_number">
                     <span class="sortir-row-branch">
                         <span class="sortir-branch-avatar" :style="branchTheme(row.branch_name)" x-text="initials(row.branch_name)"></span>
                         <span class="sortir-branch-copy"><strong class="sortir-branch-name" x-text="row.branch_name || 'Tanpa cabang'"></strong><span class="sortir-row-date" x-text="dateLabel(row.created_at || row.date)"></span></span>
@@ -42,6 +44,7 @@
                     <span class="sortir-desktop-meta"><span x-text="row.invoice_number"></span><br><small x-text="row.staff_name || '—'"></small></span>
                     <span class="sortir-row-amount"><span class="sortir-row-status" :class="['paid','debt'].includes(row.status) ? 'is-final' : ''" x-text="statusLabel(row.status)"></span><strong class="sortir-row-total" x-text="money(row.total)"></strong></span>
                 </button>
+                </div>
             </template>
             <div class="sortir-list-state" x-show="loading && !rows.length" role="status"><i class="ph ph-circle-notch" aria-hidden="true"></i><p>Memuat transaksi sortir...</p></div>
             <div class="sortir-list-state" x-show="error" x-cloak role="alert"><h2>Daftar sortir belum dapat dimuat</h2><p x-text="error"></p><button type="button" class="sortir-text-button" @click="load(rows.length > 0)">Coba lagi</button></div>
@@ -86,18 +89,8 @@
                     </div>
                     <template x-if="selected">
                         <div>
+                            <div class="sortir-detail-address" x-text="selected.branch_name"></div>
                             <div class="sortir-detail-body">
-                                <!-- 1. Nomor Faktur & Cabang -->
-                                <div class="sortir-detail-fact">
-                                    <div class="sortir-detail-icon">
-                                        <i class="ph-duotone ph-receipt text-lg" aria-hidden="true"></i>
-                                    </div>
-                                    <div class="sortir-detail-copy">
-                                        <div class="sortir-detail-main truncate" x-text="selected.invoice_number"></div>
-                                        <div class="sortir-detail-sub truncate" x-text="selected.branch_name"></div>
-                                    </div>
-                                </div>
-
                                 <!-- 2. Total & Jumlah Barang -->
                                 <div class="sortir-detail-fact">
                                     <div class="sortir-detail-icon">
@@ -121,15 +114,11 @@
                                 </div>
                             </div>
 
-                            <!-- Footer Actions: Split 50:50 dengan Divider Vertikal -->
-                            <div class="sortir-detail-actions" x-show="selected.can_edit || selected.can_delete">
-                                <a x-show="selected.can_edit" :href="selected.edit_url" class="sortir-detail-action sortir-detail-edit">
-                                    <i class="ph-bold ph-pencil-simple" aria-hidden="true"></i>
-                                    <span>Edit</span>
-                                </a>
-                                <div x-show="selected.can_edit && selected.can_delete" class="sortir-detail-divider" aria-hidden="true"></div>
+                            <!-- Footer: Lihat (finished) and Edit; Hapus is a swipe on the row below 1280px -->
+                            <div class="sortir-detail-actions" :class="(selected.can_show && isFinal(selected)) || selected.can_edit ? '' : 'is-delete-only'" x-show="(selected.can_show && isFinal(selected)) || selected.can_edit || selected.can_delete">
+                                <a x-show="selected.can_show && isFinal(selected)" :href="selected.show_url + '?view=1'" class="sortir-detail-action">Lihat</a>
+                                <a x-show="selected.can_edit" :href="selected.edit_url" class="sortir-detail-action" :class="selected.can_show && isFinal(selected) ? 'is-secondary' : ''">Edit</a>
                                 <button type="button" x-show="selected.can_delete" class="sortir-detail-action sortir-detail-delete" @click="deleteSelected()" :disabled="deleting">
-                                    <i class="ph-bold ph-trash" aria-hidden="true"></i>
                                     <span x-text="deleting ? 'Menghapus...' : 'Hapus'"></span>
                                 </button>
                             </div>
