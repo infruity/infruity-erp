@@ -2207,7 +2207,8 @@
             },
 
             addCustomer() {
-                const modal = new bootstrap.Modal(document.getElementById('customerModal'));
+                // This page makes modals static; the customer sheet closes on a tap outside (and Esc).
+                const modal = bootstrap.Modal.getOrCreateInstance(document.getElementById('customerModal'), { backdrop: true, keyboard: true });
                 modal.show();
             },
 
