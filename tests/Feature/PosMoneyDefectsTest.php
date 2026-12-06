@@ -104,13 +104,15 @@ class PosMoneyDefectsTest extends TestCase
         $this->assertSame(9.0, $this->stock($this->fruit));
     }
 
-    public function test_a_zero_payment_is_refused_while_something_is_owed(): void
+    /** Owner decision 2026-12-06: Rp0 while something is owed keeps the note as "Belum Bayar", counted as piutang. */
+    public function test_a_zero_payment_while_something_is_owed_keeps_the_sale_unpaid(): void
     {
         $pos = $this->saleOfQty(1);
 
-        $this->pay($pos, 0)->assertStatus(422);
+        $this->pay($pos, 0)->assertOk();
 
-        $this->assertSame('draft', $this->row($pos)->status);
+        $this->assertSame('debt', $this->row($pos)->status);
+        $this->assertEquals(0, $this->row($pos)->paid);
     }
 
     /** Notes left in debt by the old fraction rounding owe less than one rupiah and can now be closed. */
