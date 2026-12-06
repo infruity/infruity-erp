@@ -39,7 +39,6 @@
                 </div>
                 {{-- The Plan has no packaging picker; the default kemasan is applied on save (see saveParcelToCart). --}}
                 <select id="select_kemasan" class="form-select" hidden aria-hidden="true" tabindex="-1"></select>
-                <input type="hidden" id="parcel_qty" name="parcel_qty" value="1">
                 <input type="text" id="kemasan_price" name="kemasan_price" hidden readonly>
                 <div class="pos-ref-parcel-pick pos-ref-parcel-products" :class="{ 'is-locked': !hasBudget }" @click.outside="pickerOpen = false">
                     <span class="pos-ref-cell__label pos-ref-required">PILIH PRODUK</span>
@@ -104,12 +103,20 @@
                 </div>
                 <div class="pos-ref-grid">
                     <label class="pos-ref-cell">
+                        <span class="pos-ref-cell__label">MODAL / PARCEL</span>
+                        <span class="pos-ref-cell__field is-readonly"><span>Rp</span><input type="text" readonly :value="totalAll > 0 ? totalAll.toLocaleString('id-ID') : '0'"></span>
+                    </label>
+                    <label class="pos-ref-cell">
                         <span class="pos-ref-cell__label">BIAYA JASA</span>
-                        <span class="pos-ref-cell__field" :class="{ 'is-readonly': parcels.length === 0 }"><span>Rp</span><input type="text" class="format-number" id="parcel_jasa" name="parcel_jasa" inputmode="numeric" placeholder="0" :disabled="parcels.length === 0" @input="updateTotal"></span>
+                        <span class="pos-ref-cell__field"><span>Rp</span><input type="text" class="format-number" id="parcel_jasa" name="parcel_jasa" inputmode="numeric" placeholder="0" @input="updateTotal"></span>
                     </label>
                     <label class="pos-ref-cell">
                         <span class="pos-ref-cell__label">TOTAL MODAL</span>
-                        <span class="pos-ref-cell__field is-readonly"><span>Rp</span><input type="text" readonly :value="totalAll > 0 ? totalAll.toLocaleString('id-ID') : '0'"></span>
+                        <span class="pos-ref-cell__field is-readonly"><span>Rp</span><input type="text" readonly :value="(totalAll * (Number(qtyParcel) || 0)) > 0 ? (totalAll * Number(qtyParcel)).toLocaleString('id-ID') : '0'"></span>
+                    </label>
+                    <label class="pos-ref-cell">
+                        <span class="pos-ref-cell__label pos-ref-required">KUANTITAS</span>
+                        <span class="pos-ref-cell__field"><input type="text" id="parcel_qty" name="parcel_qty" inputmode="numeric" maxlength="4" value="1" placeholder="1" autocomplete="off" @input="onQtyInput($event)"></span>
                     </label>
                 </div>
                 @else

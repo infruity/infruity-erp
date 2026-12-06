@@ -264,7 +264,16 @@
                 return parseInt(clean, 10) || 0;
             },
 
+            // Kuantitas (number of parcels ordered): digits only, no leading zero; Total Modal follows it.
+            onQtyInput(event) {
+                const digits = event.target.value.replace(/\D/g, '').replace(/^0+/, '');
+                event.target.value = digits;
+                this.qtyParcel = parseInt(digits, 10) || 0;
+            },
+
             updateTotal() {
+                const qtyEl = document.getElementById('parcel_qty');
+                if (qtyEl) this.qtyParcel = parseInt(qtyEl.value, 10) || 0;
                 // total produk: per item price * qty
                 const budgetEl = document.getElementById('parcel_budget');
                 this.budgetValue = budgetEl ? this.parseNumber(budgetEl.value) : 0;
