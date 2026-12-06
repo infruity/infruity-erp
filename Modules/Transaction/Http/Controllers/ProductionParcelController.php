@@ -98,6 +98,7 @@ class ProductionParcelController extends Controller
             DB::commit();
             return redirect()->route('parcel.index')->with('success', 'Production parcel created successfully.');
         } catch (Exception $e) {
+            report($e);
             DB::rollBack();
             return redirect()->back()->withErrors(['error' => 'Failed to create production parcel: ' . $e->getMessage()]);
         } finally {
@@ -199,6 +200,7 @@ class ProductionParcelController extends Controller
             DB::commit();
             return redirect()->route('parcel.index')->with('success', 'Production parcel updated successfully.');
         } catch (Exception $e) {
+            report($e);
             DB::rollBack();
             return redirect()->back()->withErrors(['error' => 'Failed to update production parcel: ' . $e->getMessage()]);
         }
@@ -226,6 +228,7 @@ class ProductionParcelController extends Controller
                 'message' => 'Data berhasil dihapus.'
             ]);
         } catch (\Exception $e) {
+            report($e);
             DB::rollback();
             return response()->json([
                 'success' => false,
@@ -403,6 +406,7 @@ class ProductionParcelController extends Controller
             }
             DB::commit();
         } catch (Exception $e) {
+            report($e);
             DB::rollback();
             return response()->json([
                 'message' => 'Product gagal disimpan.' . $e->getMessage(),
@@ -456,6 +460,7 @@ class ProductionParcelController extends Controller
             }
             DB::commit();
         } catch (Exception $e) {
+            report($e);
             DB::rollback();
             return response()->json(['message' => 'Product updated failed']);
         }
@@ -478,6 +483,7 @@ class ProductionParcelController extends Controller
                 'message' => 'Product berhasil dihapus.',
             ], 201);
         } catch (Exception $e) {
+            report($e);
             DB::rollback();
             return response()->json([
                 'message' => 'Product gagal dihapus.',
@@ -620,6 +626,7 @@ class ProductionParcelController extends Controller
                 'message' => 'Parcel berhasil diterima dan menjadi produk.',
             ], 201);
         } catch (\Exception $e) {
+            report($e);
             DB::rollBack();
 
             return response()->json([

@@ -38,6 +38,7 @@ class P_layanan extends Controller
             
             DB::commit();
         } catch (Exception $e) {
+            report($e);
             return redirect()->back()->with('error', 'Data layanan gagal Disimpan');
         }
 
@@ -73,6 +74,7 @@ class P_layanan extends Controller
             DB::commit();
 
         } catch (Exception $e) {
+            report($e);
             return redirect()->back()->with('error', 'Data layanan gagal Disimpan'.$e->getMessage());
         }
 
@@ -87,6 +89,7 @@ class P_layanan extends Controller
             $layanan->delete();
             
         } catch (Exception $e) {
+           report($e);
 
            return redirect()->back()->with('error', 'Data masih digunakan di table lain');
        }

@@ -104,6 +104,7 @@ class SettingExpController extends Controller
 
             return redirect()->route('setting-exp.index')->with('success', 'Pembuatan Setting Exp berhasil');
         } catch (\Throwable $e) {
+            report($e);
             DB::rollBack();
             return redirect()->back()->withInput($request->all())
                 ->with('error', 'Pembuatan Setting Exp gagal' . $e->getMessage());

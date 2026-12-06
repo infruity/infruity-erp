@@ -95,6 +95,7 @@ class StockOutController extends Controller
             $stock->save();
             DB::commit();
         } catch (Exception $e) {
+            report($e);
             DB::rollback();
             return response()->json([
                 'message' => 'Transaksi gagal disimpan.',
@@ -186,6 +187,7 @@ class StockOutController extends Controller
             $stock->save();
             DB::commit();
         } catch (Exception $e) {
+            report($e);
             DB::rollback();
             return response()->json([
                 'message' => 'Transaksi gagal disimpan.',
@@ -221,6 +223,7 @@ class StockOutController extends Controller
                 'message' => 'Data berhasil dihapus.'
             ]);
         } catch (\Exception $e) {
+            report($e);
             DB::rollback();
             return response()->json([
                 'success' => false,

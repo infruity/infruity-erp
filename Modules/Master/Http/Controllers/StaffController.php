@@ -107,6 +107,7 @@ class StaffController extends Controller
 
             DB::commit();
         } catch (Exception $e) {
+            report($e);
             DB::rollback();
             report($e);
             return redirect()->route('staff.index', ['create' => 1])
@@ -243,6 +244,7 @@ class StaffController extends Controller
 
             DB::commit();
         } catch (Exception $e) {
+            report($e);
             DB::rollback();
             report($e);
             return redirect()->route('staff.edit', $id)->withInput($request->except(['account_password', 'password']))
@@ -276,6 +278,7 @@ class StaffController extends Controller
                 'message' => 'Data berhasil dihapus.',
             ]);
         } catch (\Exception $e) {
+            report($e);
             DB::rollback();
             return response()->json([
                 'success' => false,

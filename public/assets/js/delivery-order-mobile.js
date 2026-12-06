@@ -414,9 +414,10 @@
 
         window.jQuery.ajax({
             url: `/delivery-order/set-selesai/${encodeURIComponent(activeOrder.orderId)}`,
-            type: 'PUT',
+            // The server drops the fields of a real form PUT (the money received would be lost), so send POST + _method.
+            type: 'POST',
             // Paid receipt confirmation must never create another Payment.
-            data: paid ? { _token: token } : { _token: token, nominal }
+            data: paid ? { _method: 'PUT', _token: token } : { _method: 'PUT', _token: token, nominal }
         }).done(response => {
             if (response?.success !== true) {
                 showPaymentError(modal, response?.message || 'Pembayaran belum tersimpan. Periksa kembali sebelum mencoba lagi.');

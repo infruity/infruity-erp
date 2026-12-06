@@ -31,7 +31,7 @@ Route::group(['prefix' => '/auth'], function () {
     // Route::get('/', 'Auth\LoginController@showLogin')->name('login');
     Route::get('/login', 'Auth\LoginController@showLogin');
     Route::post('/login', 'Auth\LoginController@login');
-    Route::get('/logout/{id?}', 'UserController@logout');
+    Route::get('/logout', 'UserController@logout');
 });
 
 Route::post('/logout', 'UserController@logout')->middleware('auth')->name('logout');

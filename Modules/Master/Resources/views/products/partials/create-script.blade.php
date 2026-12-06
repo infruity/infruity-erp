@@ -522,8 +522,10 @@
 
                     $.ajax({
                         url: '/products/variants/' + id,
-                        type: 'PUT',
+                        // The server drops the fields of a real form PUT, so send POST and let Laravel read _method.
+                        type: 'POST',
                         data: {
+                            _method: 'PUT',
                             product_name: $('#variant_name').val(),
                             price: $('#variant_price').val(),
                             parent_id: productId,

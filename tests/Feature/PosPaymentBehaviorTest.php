@@ -164,6 +164,67 @@ class PosPaymentBehaviorTest extends TestCase
         $this->assertEquals(40000, DB::table('pos_transaction')->where('id', $first)->value('total'));
     }
 
+    public function test_a_colleague_of_the_branch_can_finish_a_pending_sale_made_by_another_account(): void
+    {
+        $invoice = 'INVQA' . strtoupper(Str::random(8));
+        $posId = $this->saveSale(['invoice_number' => $invoice]);
+        $creator = (int) DB::table('pos_transaction')->where('id', $posId)->value('created_by');
+
+        $colleague = $this->makeUser($this->superAdminRoleId(), [], [$this->branchId]);
+        $this->actAsRole($colleague, 1);
+        $this->saveSale(['invoice_number' => $invoice, 'items' => [[
+            'id' => $this->productId, 'price' => 20000, 'qty' => 2, 'discount' => 0, 'total_input' => 40000,
+        ]], 'subtotal' => 40000, 'total' => 40000]);
+
+        $row = DB::table('pos_transaction')->where('id', $posId)->first();
+        $this->assertSame(1, DB::table('pos_transaction')->where('invoice_number', $invoice)->count());
+        $this->assertEquals(40000, $row->total);
+        $this->assertSame($creator, (int) $row->created_by);
+        $this->assertSame((int) $colleague->id_user, (int) $row->updated_by);
+
+        $this->pay($posId, [['payment_id' => $this->cashId, 'amount' => '40.000']])->assertOk();
+        $this->assertSame('paid', DB::table('pos_transaction')->where('id', $posId)->value('status'));
+    }
+
+    public function test_an_autosave_in_progress_stays_with_the_account_typing_it(): void
+    {
+        $invoice = 'INVQA' . strtoupper(Str::random(8));
+        $posId = $this->saveSale(['invoice_number' => $invoice, 'status' => 'temp']);
+
+        $colleague = $this->makeUser($this->superAdminRoleId(), [], [$this->branchId]);
+        $this->actAsRole($colleague, 1);
+        // saveTransaction's catch answers the refusal as a failed save (the "Gagal" dialog), not a bare 403.
+        $this->postJson('/pos/save-transaction', $this->salePayload(['invoice_number' => $invoice]))
+            ->assertJson(['success' => false, 'message' => 'Transaksi ini tidak dapat diubah.']);
+        $this->deleteJson("/pos/$posId")->assertStatus(404);
+
+        $this->assertSame('temp', DB::table('pos_transaction')->where('id', $posId)->value('status'));
+    }
+
+    public function test_a_colleague_of_another_branch_cannot_touch_a_pending_sale(): void
+    {
+        $invoice = 'INVQA' . strtoupper(Str::random(8));
+        $posId = $this->saveSale(['invoice_number' => $invoice]);
+
+        $other = $this->makeUser($this->superAdminRoleId(), [], [$this->makeBranch('LAIN')]);
+        $this->actAsRole($other, 1);
+        $this->postJson('/pos/save-transaction', $this->salePayload(['invoice_number' => $invoice]))->assertForbidden();
+        $this->deleteJson("/pos/$posId")->assertStatus(404);
+
+        $this->assertSame('draft', DB::table('pos_transaction')->where('id', $posId)->value('status'));
+    }
+
+    public function test_an_administrator_of_the_branch_can_delete_a_pending_sale_made_by_another_account(): void
+    {
+        $posId = $this->saveSale();
+
+        $colleague = $this->makeUser($this->superAdminRoleId(), [], [$this->branchId]);
+        $this->actAsRole($colleague, 1);
+        $this->deleteJson("/pos/$posId")->assertOk();
+
+        $this->assertNotNull(DB::table('pos_transaction')->where('id', $posId)->value('deleted_at'));
+    }
+
     // ---- paying ------------------------------------------------------------------------------
 
     public function test_exact_cash_payment_marks_paid_and_deducts_stock(): void

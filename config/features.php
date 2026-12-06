@@ -5,6 +5,9 @@
 | variable to true to bring one back.
 */
 return [
+    // TEMPORARY, for the trial period: every account with POS access may delete any sale of its branches, paid ones
+    // included. Off by default; turn off again when the trial ends.
+    'pos_trial_full_delete' => (bool) env('FEATURE_POS_TRIAL_FULL_DELETE', false),
     // Pengeluaran (/expenditure)
     'expenditure_pages' => (bool) env('FEATURE_EXPENDITURE_PAGES', false),
     // Pemasukan (/other-book list and data; "set-selesai" stays because the order list still calls it)

@@ -45,6 +45,8 @@
 
     // The server decides who may delete; settled and removed receipts never offer it.
     function canDelete(row) {
+        // Trial mode (server flag) also offers it on settled sales.
+        if (row.trial_delete) return !!row.can_delete && row.status_key !== 'canceled';
         return !!row.can_delete && !['paid', 'canceled'].includes(row.status_key);
     }
 
@@ -149,5 +151,47 @@
         };
     }
 
-    return {createFilters, parseDetail, detailPrimary, canDelete, whatsappUrl, localPhone, nextLength, remainingLabel, customerInitial};
+    // Below 1280px a deletable row is swiped left to reveal "Hapus"; wider screens keep it in the popup.
+    function addSwipeDelete(row) {
+        const detail = parseDetail(row.dataset.detail || '');
+        if (!detail || !canDelete(detail)) return;
+        row.classList.add('pos-swipe');
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'pos-swipe-delete';
+        button.dataset.posSwipeDelete = detail.id;
+        button.innerHTML = '<i class="ph-bold ph-trash" aria-hidden="true"></i><span>Hapus</span>';
+        row.appendChild(button);
+    }
+
+    function initSwipe(table, remove, wide = () => window.matchMedia('(min-width: 1280px)').matches) {
+        let start = null, open = null, swipedAt = 0;
+        const close = () => { open?.classList.remove('is-swiped'); open = null; };
+        table.addEventListener('pointerdown', event => {
+            const row = event.target.closest('tr.pos-swipe');
+            start = row && !wide() ? {row, x: event.clientX, y: event.clientY} : null;
+        });
+        table.addEventListener('pointermove', event => {
+            if (!start) return;
+            const dx = event.clientX - start.x;
+            if (Math.abs(dx) < 35 || Math.abs(dx) < Math.abs(event.clientY - start.y)) return;
+            if (open !== start.row) close();
+            if (dx < 0) { open = start.row; open.classList.add('is-swiped'); } else close();
+            swipedAt = Date.now();
+        });
+        ['pointerup', 'pointercancel'].forEach(type => table.addEventListener(type, () => { start = null; }));
+        // A link dragged sideways would otherwise start the browser's own drag and swallow the swipe.
+        table.addEventListener('dragstart', event => event.preventDefault());
+        // Capture phase: runs before the row's popup handler, so it can hold the popup back.
+        table.addEventListener('click', event => {
+            const button = event.target.closest('[data-pos-swipe-delete]');
+            const justSwiped = Date.now() - swipedAt < 400;
+            if (!button && !justSwiped && !open) return;
+            event.preventDefault();
+            event.stopPropagation();
+            if (button) { close(); remove(Number(button.dataset.posSwipeDelete)); } else if (!justSwiped) close();
+        }, true);
+    }
+
+    return {addSwipeDelete, initSwipe, createFilters, parseDetail, detailPrimary, canDelete, whatsappUrl, localPhone, nextLength, remainingLabel, customerInitial};
 });

@@ -77,6 +77,7 @@ class CampaignController extends Controller
             $campaign->save();
             DB::commit();
         } catch (Exception $e) {
+            report($e);
             DB::rollback();
             return response()->json([
                 'message' => 'Campaign gagal disimpan.' . $e->getMessage(),
@@ -151,6 +152,7 @@ class CampaignController extends Controller
             $campaign->save();
             DB::commit();
         } catch (Exception $e) {
+            report($e);
             DB::rollback();
             return response()->json([
                 'message' => 'Campaign gagal disimpan.',
@@ -186,6 +188,7 @@ class CampaignController extends Controller
                 'message' => 'Data berhasil dihapus.'
             ]);
         } catch (\Exception $e) {
+            report($e);
             DB::rollback();
             return response()->json([
                 'success' => false,

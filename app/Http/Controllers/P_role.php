@@ -107,6 +107,7 @@ class P_role extends Controller
 
             DB::commit();
         } catch (Exception $e) {
+            report($e);
             DB::rollback();
             return redirect()->back()->with('error', 'Data role Gagal Disimpan' . $e->getMessage());
         }
@@ -193,6 +194,7 @@ class P_role extends Controller
                 'message' => 'Data berhasil diduplicate.'
             ]);
         } catch (Exception $e) {
+            report($e);
             DB::rollback();
             return response()->json([
                 'success' => false,
@@ -226,6 +228,7 @@ class P_role extends Controller
                 'message' => 'Data berhasil dihapus.'
             ]);
         } catch (Exception $e) {
+            report($e);
             DB::rollback();
             return response()->json([
                 'success' => false,
@@ -263,6 +266,7 @@ class P_role extends Controller
                 'message' => 'Data berhasil diduplicate.'
             ]);
         } catch (Exception $e) {
+            report($e);
             DB::rollback();
             return response()->json([
                 'success' => false,

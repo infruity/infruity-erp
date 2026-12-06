@@ -74,6 +74,7 @@ class HandlingController extends Controller
             $handling->save();
             DB::commit();
         } catch (Exception $e) {
+            report($e);
             DB::rollback();
             return response()->json([
                 'message' => 'Penanganan gagal disimpan.',
@@ -139,6 +140,7 @@ class HandlingController extends Controller
             $handling->save();
             DB::commit();
         } catch (Exception $e) {
+            report($e);
             DB::rollback();
             return response()->json(['message' => 'Handling updated failed']);
         }
@@ -167,6 +169,7 @@ class HandlingController extends Controller
                 'message' => 'Data berhasil dihapus.'
             ]);
         } catch (\Exception $e) {
+            report($e);
             DB::rollback();
             return response()->json([
                 'success' => false,

@@ -60,7 +60,7 @@ class RoleMenu extends Model
         return self::currentRole()?->id_role;
     }
 
-    /** The only account that may delete data; everybody else is view/add/edit only. */
+    /** The master account; it may always delete data (see mayDelete). */
     public const MASTER_EMAIL = 'master@infruity.com';
 
     public static function isMasterAccount(): bool
@@ -76,6 +76,15 @@ class RoleMenu extends Model
     public static function actingAsAdministrator(): bool
     {
         return self::isMasterAccount() || (int) self::currentRoleId() === self::ADMINISTRATOR_ROLE_ID;
+    }
+
+    /**
+     * Deleting data is for the master account and for anyone acting as an Administrator (opened during the trial,
+     * 2026-12-04). Every other role is view/add/edit only, whatever its role permissions or personal overrides say.
+     */
+    public static function mayDelete(): bool
+    {
+        return self::actingAsAdministrator();
     }
 
     /** An account only an Administrator may change: one holding the Administrator role, or the master account. */
@@ -98,8 +107,8 @@ class RoleMenu extends Model
     public static function checkAccess($permission): bool
     {
         $user = Auth::user();
-        // Deleting is reserved for the master account, whatever the role or a personal override says.
-        if ($user && self::isDeletePermission((string) $permission) && ! self::isMasterAccount()) {
+        // Deleting is reserved for the master account and Administrators, whatever the role or a personal override says.
+        if ($user && self::isDeletePermission((string) $permission) && ! self::mayDelete()) {
             return false;
         }
         if ($user) {

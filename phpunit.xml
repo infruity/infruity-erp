@@ -27,6 +27,8 @@
     <php>
         <ini name="memory_limit" value="512M"/>
         <server name="APP_ENV" value="testing"/>
+        <!-- Tests keep the normal delete rules, whatever the local .env switches on. -->
+        <server name="FEATURE_POS_TRIAL_FULL_DELETE" value="false"/>
         <server name="BCRYPT_ROUNDS" value="4"/>
         <server name="CACHE_DRIVER" value="array"/>
         <server name="DB_CONNECTION" value="sqlite"/>

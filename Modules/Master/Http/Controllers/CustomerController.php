@@ -183,6 +183,7 @@ class CustomerController extends Controller
 
             DB::commit();
         } catch (Exception $e) {
+            report($e);
             DB::rollback();
             return redirect()->back()->withInput($request->all())
                 ->with('error', 'Pembuatan Customer gagal' . $e->getMessage());
@@ -318,6 +319,7 @@ class CustomerController extends Controller
 
             DB::commit();
         } catch (Exception $e) {
+            report($e);
             DB::rollback();
             return redirect()->back()->withInput($request->all())
                 ->with('error', 'Update Customer gagal' . $e->getMessage());
@@ -355,6 +357,7 @@ class CustomerController extends Controller
                 'message' => 'Data berhasil dihapus.',
             ]);
         } catch (\Exception $e) {
+            report($e);
             DB::rollback();
             return response()->json([
                 'success' => false,
@@ -415,6 +418,7 @@ class CustomerController extends Controller
                 ],
             ]);
         } catch (Exception $e) {
+            report($e);
             DB::rollback();
             return response()->json([
                 'success' => false,
@@ -465,6 +469,7 @@ class CustomerController extends Controller
                 ],
             ]);
         } catch (Exception $e) {
+            report($e);
             DB::rollback();
             return response()->json([
                 'success' => false,
@@ -504,8 +509,8 @@ class CustomerController extends Controller
                     try {
                         $age = \Carbon\Carbon::parse($item->birth_of_date)->diffInYears();
                         return '<span class="badge badge-light-danger">' . $age . '</span> Thn';
-                    } catch (\Exception $e) {
-                        // fall through
+                    } catch (\Carbon\Exceptions\InvalidFormatException $e) {
+                        // An unreadable birth date just shows "-". Not logged: it would repeat on every list load.
                     }
                 }
                 return '<span class="badge badge-light-secondary">-</span>';

@@ -195,8 +195,8 @@ for (const mode of ['paid', 'unpaid', 'paid-unavailable']) {
         assert.equal(h.requests.length, 1, 'double-click is guarded');
         const request = h.requests[0];
         assert.equal(request.options.url, '/delivery-order/set-selesai/42');
-        assert.equal(request.options.type, 'PUT');
-        assert.deepEqual(JSON.parse(JSON.stringify(request.options.data)), paid ? { _token: 'fixture-token' } : { _token: 'fixture-token', nominal: 50000 });
+        assert.equal(request.options.type, 'POST');
+        assert.deepEqual(JSON.parse(JSON.stringify(request.options.data)), paid ? { _method: 'PUT', _token: 'fixture-token' } : { _method: 'PUT', _token: 'fixture-token', nominal: 50000 });
         h.modal.handlers.click({ target: { closest: () => true } });
         assert.equal(h.modal.hidden, false, 'close is blocked while saving');
         request.callbacks.done({ success: false, message: 'Fixture business failure' });

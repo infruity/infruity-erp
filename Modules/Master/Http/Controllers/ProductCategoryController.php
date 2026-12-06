@@ -71,6 +71,7 @@ class ProductCategoryController extends Controller
             $category->save();
             DB::commit();
         } catch (Exception $e) {
+            report($e);
             DB::rollback();
             return response()->json([
                 'message' => 'Kategori gagal disimpan.',
@@ -136,6 +137,7 @@ class ProductCategoryController extends Controller
             $category->save();
             DB::commit();
         } catch (Exception $e) {
+            report($e);
             DB::rollback();
             return response()->json(['success' => false, 'message' => 'Kategori gagal diperbarui.'], 500);
         }
@@ -164,6 +166,7 @@ class ProductCategoryController extends Controller
                 'message' => 'Data berhasil dihapus.'
             ]);
         } catch (\Exception $e) {
+            report($e);
             DB::rollback();
             return response()->json([
                 'success' => false,
