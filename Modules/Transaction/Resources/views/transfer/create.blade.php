@@ -59,11 +59,14 @@
                 <div class="transfer-items-body">
                     <div class="transfer-empty" x-show="!cart.length"><h2>Belum ada produk di daftar pengiriman</h2>@if (!$readOnly)<p>Klik tombol <button type="button" @click="openAddModal()">+ Tambah</button> untuk melakukan input</p>@endif</div>
                     <template x-for="item in cart" :key="item.id">
-                        <button type="button" class="transfer-cart-item" @click="openItem(item)" :disabled="saving || (readOnly && !canReceive)" :aria-label="(receiving ? 'Periksa ' : 'Ubah ') + item.name">
+                        <div class="transfer-cart-swipe">
+                        <button type="button" class="transfer-cart-swipe__delete" x-show="canSwipe" @click="removeLine(item)" :aria-label="'Hapus ' + item.name"><i class="ph-bold ph-trash" aria-hidden="true"></i><span>Hapus</span></button>
+                        <button type="button" class="transfer-cart-item" :class="{'is-swiped': swipedLine === item.id}" @pointerdown="swipeDown(item, $event)" @pointermove="swipeMove($event)" @pointerup="swipeUp()" @pointercancel="swipeUp()" @click="tapLine(item)" :disabled="saving || (readOnly && !canReceive)" :aria-label="(receiving ? 'Periksa ' : 'Ubah ') + item.name">
                             <span class="transfer-cart-line"><strong x-text="item.name"></strong><b x-text="number(item.qty) + ' ' + item.unit"></b></span>
                             <span class="transfer-cart-line" x-show="receiving || item.sent !== item.qty && readOnly"><small x-text="'Dikirim : ' + number(item.sent) + ' ' + item.unit"></small><small class="transfer-shortage" x-show="item.qty < item.sent" x-text="'Kurang ' + number(item.sent - item.qty) + ' ' + item.unit"></small></span>
                             <small class="transfer-stock" x-show="item.note" x-text="item.note"></small>
                         </button>
+                        </div>
                     </template>
                 </div>
             </section>

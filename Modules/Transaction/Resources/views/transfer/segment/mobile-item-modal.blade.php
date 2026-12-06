@@ -20,7 +20,10 @@
                 <div><label class="transfer-modal-label" for="transfer-qty"><span x-text="receiving ? 'Diterima' : 'Kuantitas'"></span> <span class="transfer-required">*</span></label><div class="transfer-unit-field"><input id="transfer-qty" class="transfer-modal-input" type="text" inputmode="decimal" :value="qtyInput" @input="updateQuantity($event)" :disabled="!modalItem.id" placeholder="0" required autocomplete="off"><span x-text="modalItem.unit"></span></div></div>
             </div>
             <div class="transfer-modal-note" x-show="receiving"><label class="transfer-modal-label" for="transfer-item-note">Catatan</label><input id="transfer-item-note" class="transfer-modal-input" type="text" x-model="modalItem.note" placeholder="Tuliskan catatan jika ada..." maxlength="1000"></div>
-            <p class="transfer-error" x-show="modalError" x-text="modalError" role="alert"></p>
+            <div class="transfer-modal-message" aria-live="polite">
+                <p class="transfer-error" x-show="modalError" x-text="modalError" role="alert"></p>
+                <p class="transfer-modal-added" x-show="modalNote && !modalError" x-text="modalNote" role="status"></p>
+            </div>
         </div>
         <div class="modal-footer"><button type="button" class="transfer-action transfer-action-danger" x-show="editingId !== null && !receiving" @click="deleteItem()"><i class="ph-bold ph-trash" aria-hidden="true"></i> Hapus Item</button><button type="submit" class="transfer-action transfer-action-primary" :disabled="qtyOverLimit || (receiving ? qtyInput === '' : (!modalItem.id || !(Number(modalItem.qty) > 0)))" x-text="receiving ? 'Diterima' : (editingId === null ? 'Tambah' : 'Simpan')"></button></div>
     </form>
