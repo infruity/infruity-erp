@@ -109,7 +109,6 @@ class StaffController extends Controller
         } catch (Exception $e) {
             report($e);
             DB::rollback();
-            report($e);
             return redirect()->route('staff.index', ['create' => 1])
                 ->withInput($request->except(['account_password', 'password']))
                 ->with('error', 'Karyawan gagal ditambahkan karena kesalahan sistem. Isian Anda belum dihapus, silakan coba simpan lagi.');
@@ -246,7 +245,6 @@ class StaffController extends Controller
         } catch (Exception $e) {
             report($e);
             DB::rollback();
-            report($e);
             return redirect()->route('staff.edit', $id)->withInput($request->except(['account_password', 'password']))
                 ->with('error', 'Perubahan karyawan gagal disimpan karena kesalahan sistem. Isian Anda belum dihapus, silakan coba simpan lagi.');
         }
