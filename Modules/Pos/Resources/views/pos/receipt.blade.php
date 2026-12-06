@@ -17,7 +17,7 @@
         .nota-card { width:100%; max-width:576px; padding:28px; border:1px solid rgba(229,231,235,.9); border-radius:16px; background:#fff; box-shadow:0 1px 3px rgba(15,23,42,.06), 0 6px 16px rgba(15,23,42,.06); font-variant-numeric:tabular-nums; letter-spacing:-.01em; }
         .nota-divider { border-bottom:1px solid #f1f5f9; }
         .nota-brand { padding:8px 0 24px; text-align:center; }
-        .nota-brand h1 { color:#111827; font-size:30px; font-weight:900; letter-spacing:-.03em; line-height:1; }
+        .nota-brand img { display:block; width:auto; height:40px; margin:0 auto; }
         .nota-brand p { margin-top:6px; color:#4b5563; font-size:12px; font-weight:500; }
         .nota-customer { padding:2px 0 12px; }
         .nota-customer h2 { color:#111827; font-size:14px; font-weight:700; line-height:1.4; }
@@ -67,13 +67,15 @@
 
         @media (max-width: 575.98px) {
             /* As in the reference: the card fills the space between the top bar and the action bar, 20px clear of each, with equal side margins. */
-            body { padding:81px 16px calc(95px + env(safe-area-inset-bottom)) !important; }
-            .nota-page { width:100%; }
-            .nota-card { display:flex; width:100%; height:calc(100dvh - 176px - env(safe-area-inset-bottom)); min-height:510px; flex-direction:column; overflow:hidden; padding:20px 16px 0; }
+            /* The receipt scrolls in the area between the fixed bars, so the scrollbar starts under the top bar and ends above the bottom bar instead of running behind them. */
+            body { padding:0 !important; }
+            .nota-page { position:fixed; z-index:1; top:61px; right:0; bottom:calc(75px + env(safe-area-inset-bottom)); left:0; display:block; overflow-y:auto; overscroll-behavior:contain; padding:20px 16px; scrollbar-width:thin; }
+            .nota-card { display:flex; width:100%; height:auto; min-height:510px; flex-direction:column; overflow:visible; padding:20px 16px 0; }
             .nota-card > :not(.nota-items) { flex-shrink:0; }
             .nota-foot { justify-content:center; padding:18px 0; }
-            .nota-items { flex:1 1 auto; min-height:0; overflow-y:auto; scrollbar-width:thin; }
-            .nota-topbar { position:fixed; z-index:1050; inset:0 0 auto; display:flex; height:61px; align-items:center; justify-content:center; border-bottom:1px solid rgba(229,231,235,.8); background:rgba(255,255,255,.92); padding:0 16px; backdrop-filter:blur(12px); }
+            /* No scrollbar inside the card: it is as long as its items; the area around it scrolls. */
+            .nota-items { flex:1 0 auto; overflow:visible; }
+            .nota-topbar { position:fixed; z-index:1050; inset:0 0 auto; display:flex; height:61px; align-items:center; justify-content:center; border-bottom:1px solid #e5e7eb; background:#fff; padding:0 16px; }
             .nota-topbar h1 { color:#111827; font-size:16px; font-weight:700; }
             .nota-topbar__back { position:absolute; left:16px; display:grid; width:36px; height:36px; place-items:center; border:0; border-radius:12px; background:transparent; color:#0b595b; font-size:22px; cursor:pointer; }
             .nota-bar { position:fixed; z-index:1050; inset:auto 0 0; display:flex; align-items:center; gap:10px; border-top:1px solid #e5e7eb; background:#fff; padding:14px 16px calc(16px + env(safe-area-inset-bottom)); }
@@ -81,14 +83,10 @@
             .nota-desktop-actions { display:none; }
         }
 
-        @media (max-width:575.98px) and (max-height:700px) {
-            .nota-card { height:auto; overflow:visible; }
-            .nota-items { flex:1 0 auto; overflow:visible; }
-        }
-
         @page { size:{{ ($setting?->paper_width ?? null) ? $setting->paper_width.'mm' : config('pos.nota_paper_width', '80mm') }} auto; margin:0; }
         @media print {
             body { padding:0; background:#fff; }
+            .nota-page { position:static; display:flex; overflow:visible; padding:0; }
             .nota-card { height:auto; min-height:0; max-width:100%; overflow:visible; padding:10px 5px; border:0; border-radius:0; box-shadow:none; }
             .nota-items { overflow:visible; }
             .nota-topbar, .nota-bar, .nota-desktop-actions { display:none !important; }
@@ -164,7 +162,7 @@
     <main class="nota-page">
         <article class="nota-card" id="pos-printable-receipt">
             <div class="nota-brand">
-                <h1>{{ $setting->brand_name ?? 'in!fruity' }}</h1>
+                <img src="{{ asset('infruity-ui/003. ERP/assets/logo/Infruity Logo - 6.png') }}" alt="{{ $setting->brand_name ?? 'Infruity' }}">
                 @if (($setting?->is_using_address ?? true) && $setting?->brand_address)<p>{{ $setting->brand_address }}</p>@endif
             </div>
 
