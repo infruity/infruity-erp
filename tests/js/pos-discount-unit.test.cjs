@@ -85,7 +85,6 @@ test('Diskon Nota on the payment page picks the unit the same way', () => {
         page.typeDiscount();
         assert.strictEqual(page.discountType, unit, typed);
     }
-    assert.match(read('Modules/Pos/Resources/views/pos/payment.blade.php'), /@input="typeDiscount\(\)"/);
 });
 
 test('no screen shows the Rp / % buttons any more', () => {

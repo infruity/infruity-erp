@@ -705,6 +705,45 @@ body:has(.pos-form--reference) .select2-search--dropdown input[aria-controls="se
 .pos-pay-who { margin-top:16px; border-top:1px solid #f3f4f6; padding-top:16px; }
 .pos-pay-who .pos-pay-customer { padding-bottom:0; border-bottom:0; }
 .pos-pay-who .pos-pay-address { margin-top:4px; }
+.pos-pay-schedule { margin-top:16px; border-top:1px solid #f3f4f6; padding-top:16px; }
+.pos-pay-schedule[hidden] { display:none; }
+.pos-pay-schedule__hint { margin:6px 0 0; color:#e11d48; font-size:11px; }
+.pos-pay-schedule__fields { display:grid; grid-template-columns:minmax(0,5fr) minmax(0,3fr); gap:8px; }
+.pos-pay-schedule__field { display:flex; min-width:0; height:44px; box-sizing:border-box; align-items:center; justify-content:space-between; gap:6px; border:1px solid #e5e7eb; border-radius:12px; background:#f9fafb; padding:0 10px; color:#111827; font-size:12px; font-weight:600; }
+.pos-pay-schedule__field > span { display:flex; min-width:0; align-items:center; gap:6px; white-space:nowrap; }
+.pos-pay-schedule__field i { flex:none; color:#9ca3af; font-size:16px; }
+.pos-pay-schedule__field.is-empty > span { color:#9ca3af; }
+.pos-pay-schedule__time { cursor:text; justify-content:flex-start; }
+.pos-pay-schedule__time:focus-within { border-color:var(--erp-active-border); box-shadow:var(--erp-active-ring); }
+.pos-pay-schedule__field input { min-width:0; border:0; outline:0; background:transparent; padding:0; color:#111827; font:inherit; }
+.pos-pay-schedule__time input[data-schedule-hour] { width:22px; text-align:right; }
+.pos-pay-schedule__time input[data-schedule-minute] { width:24px; }
+.pos-pay-schedule__time b { margin:0 -4px; color:#111827; font-weight:700; }
+.pos-pay-schedule__field input::placeholder { color:#9ca3af; }
+.pos-pay-schedule__anchor { position:relative; }
+/* The card clips its content; let it go while the calendar is open. */
+.pos-card:has(.pos-schedule-pop:not([hidden])) { overflow:visible !important; }
+/* Same language as the ERP date picker (components/erp/date-picker): white card, lime for the chosen day. */
+.pos-schedule-pop { position:absolute; top:calc(100% + 6px); left:0; width:calc((100% - 8px) * 5 / 8); z-index:1060; box-sizing:border-box; border:1px solid #e5e7eb; border-radius:16px; background:#fff; padding:8px; box-shadow:0 20px 25px -5px rgba(0,0,0,.1), 0 8px 10px -6px rgba(0,0,0,.1); scroll-margin-bottom:170px; }
+.pos-schedule-pop[hidden], .pos-schedule-pop [hidden] { display:none !important; }
+.pos-schedule-pop button { cursor:pointer; font-family:inherit; }
+.pos-schedule-pop button:disabled { cursor:default; }
+.pos-schedule-pop__quick { display:flex; gap:6px; margin-bottom:8px; }
+.pos-schedule-pop__quick button { height:30px; min-width:0; flex:1; border:1px solid #e5e7eb; border-radius:10px; background:#fff; padding:0 2px; white-space:nowrap; color:#374151; font-size:11px; font-weight:600; }
+.pos-schedule-pop__quick button.is-on { border-color:#c5f037; background:#c5f037; color:#1f2937; }
+.pos-schedule-pop__month { display:flex; align-items:center; justify-content:space-between; margin-bottom:6px; padding-left:2px; color:#1f2937; font-size:11px; font-weight:700; }
+.pos-schedule-pop__month strong { white-space:nowrap; }
+.pos-schedule-pop__month > span { display:flex; flex:none; }
+.pos-schedule-pop__month button { display:flex; width:22px; height:22px; align-items:center; justify-content:center; margin-left:2px; padding:0; font-size:10px; border:0; border-radius:50%; background:#f9fafb; color:#4b5563; }
+.pos-schedule-pop__month button:disabled { color:#d1d5db; }
+.pos-schedule-pop__grid { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); row-gap:2px; text-align:center; }
+.pos-schedule-pop__grid > span { padding-bottom:2px; color:#9ca3af; font-size:10px; font-weight:500; }
+.pos-schedule-pop__grid button { width:100%; max-width:26px; aspect-ratio:1; margin:0 auto; border:0; border-radius:50%; background:none; padding:0; color:#374151; font-size:11px; }
+.pos-schedule-pop__grid button:hover:enabled { background:#f9fafb; }
+.pos-schedule-pop__grid button:disabled { color:#d1d5db; }
+.pos-schedule-pop__grid button.is-on { background:#c5f037; color:#111827; font-weight:700; }
+.pos-schedule-pop__error { margin:8px 0 0; color:#e11d48; font-size:11px; }
+.pos-schedule-pop__clear { width:100%; height:28px; margin-top:6px; border:0; border-radius:10px; background:#f9fafb; color:#374151; font-size:11px; font-weight:700; }
 /* Empty name/type spans (Pick Up) must not take the flex gap, so "Pick Up" starts where a courier name starts. */
 .pos-pay-courier__text strong:empty, .pos-pay-courier__text span:empty { display:none; }
 /* Total Belanja row: tapping it opens the same sheet as the handle (Diskon Nota, Ongkos Kirim, rincian). */
@@ -839,3 +878,65 @@ body.erp-ui:has(.pos-form, .pos-add-page, .pos-card--pay) :is(.pos-ref-parcel-li
 .pos-form--reference .pos-card--fields .pos-customer__add::before { content:''; position:absolute; left:0; top:12px; width:1px; height:20px; background:#e5e7eb; }
 .pos-form--reference .pos-card--fields .pos-branch .erp-picker__trigger > i { display:block; }
 .pos-form--reference .pos-branch .pos-branch__note:disabled { color:#d1d5db; cursor:not-allowed; opacity:1; }
+
+/* Kasir form: Diskon Nota, Ongkos Kirim and the totals sit on the page; the footer keeps total and actions. */
+.pos-form--reference > .pos-card--summary { flex:none; padding:14px; }
+.pos-card--summary .pos-ref-summary { border:0; border-radius:0; background:transparent; padding:0; }
+.pos-ref-root--flat .pos-ref-total { padding-top:16px; }
+@media (max-width:767.98px) {
+  .pos-form--reference > .pos-ref-root--flat { height:auto; }
+  .pos-form--reference > .pos-ref-root--flat > .pos-ref-footer { position:static; }
+}
+.pos-form--reference:has(> .pos-card--summary) .pos-card--list .pos-cart-empty { min-height:120px; }
+.pos-form--reference:has(> .pos-card--summary) .pos-card--list .pos-card__body--list { min-height:0; }
+/* Same spacing above, between and below the three cards. */
+.pos-form--reference:has(> .pos-card--summary) > .pos-card { margin-block:0; }
+
+/* Kasir form (merged card): Cabang/Pelanggan, Daftar Belanja and the summary read as one card. */
+.pos-form--reference:has(> .pos-card--summary) { row-gap:0; }
+.pos-form--reference:has(> .pos-card--summary) > .pos-card { border-radius:0; box-shadow:none; border:solid rgba(229,231,235,.9); border-width:0 1px; }
+.pos-form--reference:has(> .pos-card--summary) > .pos-card--fields { border-radius:16px 16px 0 0; border-top-width:1px; }
+.pos-form--reference:has(> .pos-card--summary) > .pos-card--list { border-top:1px solid #e5e7eb; }
+.pos-form--reference:has(> .pos-card--summary) > .pos-card--summary { border-top:1px solid #e5e7eb; border-bottom-width:1px; border-radius:0 0 16px 16px; }
+.pos-form--reference:has(> .pos-card--summary) > .pos-ref-root { margin-top:16px; }
+/* The merged card keeps the same 16px gap on all four sides (header, edges, footer). */
+@media (max-width:767.98px) {
+  .pos-form--reference:has(> .pos-card--summary) { padding-top:16px; }
+  .pos-form--reference:has(> .pos-card--summary) > .pos-ref-root { margin-top:16px; }
+}
+
+/* Phone: the page keeps one screen height; a long shopping list scrolls inside Daftar Belanja. */
+@media (max-width:767.98px) {
+  .pos-form--reference:has(> .pos-card--summary) { height:calc(100dvh - 61px); min-height:0; overflow-y:auto; }
+  .pos-form--reference:has(> .pos-card--summary) > .pos-card, .pos-form--reference:has(> .pos-card--summary) > .pos-ref-root { flex-shrink:0; }
+  .pos-form--reference:has(> .pos-card--summary) > .pos-card--list { flex:1 1 0; min-height:170px; margin-bottom:0; }
+  .pos-form--reference:has(> .pos-card--summary) > .pos-card--list > .pos-card__head { flex:none; }
+  .pos-form--reference:has(> .pos-card--summary) > .pos-card--list > .pos-card__body--list { flex:1 1 0; min-height:0; overflow-y:auto; overscroll-behavior:contain; }
+  .pos-form--reference:has(> .pos-card--summary) > .pos-card--list .pos-cart { flex:1 0 auto; }
+}
+/* Delivery schedule while "Ambil di toko": visible, greyed and not clickable. */
+.pos-pay-schedule.is-locked .pos-pay-schedule__field { background:#f3f4f6; cursor:not-allowed; pointer-events:none; }
+.pos-pay-schedule.is-locked .pos-pay-schedule__field > span,
+.pos-pay-schedule.is-locked .pos-pay-schedule__field :is(i, b, input),
+.pos-pay-schedule.is-locked .pos-pay-schedule__field input::placeholder { color:#9ca3af; }
+.pos-pay-schedule.is-locked .pos-schedule-pop { display:none; }
+
+/* Pembayaran: no summary sheet, so the total is the top of the footer. */
+.pos-ref-total.pos-ref-total--plain { padding-top:16px; }
+
+/* Phone: Pembayaran keeps the same 16px gaps as Kasir (header, between cards, footer). */
+@media (max-width:767.98px) {
+  .pos-form--reference:has(> .pos-card--pay-main) { padding-top:16px; min-height:calc(100dvh - 61px); }
+  .pos-form--reference:has(> .pos-card--pay-main) > .pos-ref-root { height:auto; margin-top:0; }
+  .pos-form--reference:has(> .pos-card--pay-main) > .pos-ref-root > .pos-ref-footer { position:static; }
+}
+
+/* Pembayaran: pengiriman and pembayaran read as one card split by a line, like Kasir. */
+.pos-form--reference:has(> .pos-card--pay-main) { row-gap:0; }
+.pos-form--reference:has(> .pos-card--pay-main) > .pos-card--pay { margin-block:0; box-shadow:none; border:solid rgba(229,231,235,.9); border-width:1px 1px 0; border-radius:16px 16px 0 0; }
+.pos-form--reference:has(> .pos-card--pay-main) > .pos-card--pay-main { border-top:1px solid #e5e7eb; border-bottom-width:1px; border-radius:0 0 16px 16px; }
+.pos-form--reference > .pos-pay-previous { margin-top:16px; }
+.pos-form--reference:has(> .pos-card--pay-main) > .pos-ref-root { margin-top:16px; }
+@media (max-width:767.98px) {
+  .pos-form--reference:has(> .pos-card--pay-main) > .pos-ref-root { margin-top:16px; }
+}

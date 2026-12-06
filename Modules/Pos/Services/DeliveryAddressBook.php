@@ -53,6 +53,7 @@ final class DeliveryAddressBook
 
         $current = trim((string) $pos->ongkir_address);
         return ['addresses' => $addresses, 'selected_id' => $selected, 'selected' => $snapshot,
+            'has_address' => !in_array($current, ['', '-'], true),
             'current_address' => !in_array($current, ['', '-'], true) ? $current : 'Belum ada alamat pengiriman. Klik untuk mengatur alamat.'];
     }
 

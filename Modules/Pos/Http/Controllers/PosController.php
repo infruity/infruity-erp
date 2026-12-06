@@ -409,6 +409,12 @@ class PosController extends Controller
                 && empty($posForVoucher->courier_id)) {
                 throw ValidationException::withMessages(['courier_id' => 'Kurir belum dipilih. Anda memasukkan biaya ongkir, tetapi tidak memilih kurir.']);
             }
+            // A delivery (a courier is chosen, so not "Ambil di toko") cannot be paid without an address.
+            if (in_array($posForVoucher->status, ['draft', 'temp', 'pending'], true)
+                && ! empty($posForVoucher->courier_id)
+                && in_array(trim((string) $posForVoucher->ongkir_address), ['', '-'], true)) {
+                throw ValidationException::withMessages(['ongkir_address' => 'Alamat pengiriman wajib diisi sebelum membayar pesanan yang dikirim kurir.']);
+            }
             if ($posForVoucher->customer_id && ! empty($data['customer_id']) && (int) $data['customer_id'] !== (int) $posForVoucher->customer_id) {
                 throw ValidationException::withMessages(['customer_id' => 'Pelanggan tidak sesuai dengan transaksi.']);
             }
@@ -1295,6 +1301,33 @@ class PosController extends Controller
         $pos->update([
             'courier_id'   => $data['courier_id'] ?? null,
             'courier_type' => empty($data['courier_id']) ? null : ($data['courier_type'] ?? null),
+        ]);
+
+        return response()->json(['success' => true]);
+    }
+
+    /** Delivery date and time edited on the payment page. */
+    public function updateSchedule(Request $request, $id)
+    {
+        if ($denied = $this->requireAccess('pos.payment')) {
+            return $denied;
+        }
+
+        $data = $request->validate([
+            'ongkir_date' => 'nullable|required_with:ongkir_time|date_format:Y-m-d|after_or_equal:2000-01-01',
+            'ongkir_time' => 'nullable|date_format:H:i',
+        ]);
+
+        $pos = PosModel::whereIn('branch_id', UserBranch::getUserBranch())->findOrFail($id);
+        // The status is part of the write, so a payment made at the same moment cannot be followed by an edit.
+        $editable = PosModel::whereKey($pos->id)->whereIn('status', ['temp', 'draft', 'pending']);
+        if (! (clone $editable)->exists()) {
+            return response()->json(['success' => false, 'message' => 'Transaksi ini tidak dapat diubah lagi.'], 422);
+        }
+
+        $editable->update([
+            'ongkir_date' => $data['ongkir_date'] ?? null,
+            'ongkir_time' => $data['ongkir_time'] ?? null,
         ]);
 
         return response()->json(['success' => true]);

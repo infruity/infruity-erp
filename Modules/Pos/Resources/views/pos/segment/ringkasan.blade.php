@@ -1,33 +1,29 @@
-<div class="pos-ref-root" x-data="{ sweepOpen: false, touchY: 0 }" @keydown.escape.window="sweepOpen = false">
+@php($outside = $summaryOutside ?? false)
+@if ($outside)
+<section class="pos-card pos-card--summary" aria-label="Diskon, ongkos kirim, dan rincian">
+    @include('pos::pos.segment.ringkasan-fields')
+</section>
+@endif
+<div class="pos-ref-root{{ $outside ? ' pos-ref-root--flat' : '' }}" x-data="{ sweepOpen: false, touchY: 0 }" @keydown.escape.window="sweepOpen = false">
+@unless ($outside)
 <div class="pos-ref-backdrop" x-show="sweepOpen" x-cloak x-transition:enter="pos-fade-in" x-transition:enter-start="pos-fade-from" x-transition:enter-end="pos-fade-to" x-transition:leave="pos-fade-out" x-transition:leave-start="pos-fade-to" x-transition:leave-end="pos-fade-from" @click="sweepOpen = false"></div>
+@endunless
 <div class="pos-form-footer pos-ref-footer" :class="{ 'is-open': sweepOpen }" @touchstart.passive="touchY = $event.touches[0].clientY" @touchend.passive="const dy = $event.changedTouches[0].clientY - touchY; if (dy > 40 && sweepOpen) sweepOpen = false; else if (dy < -40 && !sweepOpen) sweepOpen = true;">
     <div class="pos-form-footer__inner">
+        @unless ($outside)
         <button type="button" class="pos-ref-handle" @click="sweepOpen = !sweepOpen" :aria-expanded="sweepOpen" aria-controls="collapseTotal" aria-label="Rincian total"><span></span></button>
+        @endunless
 
         {{-- Lembar ringkasan: diskon nota, ongkos kirim, rincian, lalu catatan, pengiriman dan pengaturan transaksi --}}
         <div id="collapseTotal" class="pos-collapse" x-show="sweepOpen" x-cloak x-transition:enter="pos-collapse-anim" x-transition:enter-start="pos-collapse-from" x-transition:enter-end="pos-collapse-to" x-transition:leave="pos-collapse-anim" x-transition:leave-start="pos-collapse-to" x-transition:leave-end="pos-collapse-from"><div class="pos-ref-sheet">
-            <div class="pos-ref-summary">
-                <div class="pos-ref-summary__inputs">
-                    <div class="pos-ref-money">
-                        <span class="pos-ref-money__title" :class="{ 'is-disabled': cart.length === 0 }">Diskon Nota</span>
-                        <span class="pos-ref-money__field" :class="{ 'is-disabled': cart.length === 0 }"><span x-text="diskonGlobalType === 'percent' ? '%' : 'Rp'">Rp</span><input type="text" class="form-control" inputmode="numeric" placeholder="0" :disabled="cart.length === 0" :value="diskonGlobal ? formatRupiah(diskonGlobal) : ''" @input="updateDiskonGlobal" @focus="$event.target.select()" aria-label="Diskon nota"></span>
-                    </div>
-                    <label class="pos-ref-money">
-                        <span class="pos-ref-money__title" :class="{ 'is-disabled': cart.length === 0 }">Ongkos Kirim</span>
-                        <span class="pos-ref-money__field" :class="{ 'is-disabled': cart.length === 0 }"><span>Rp</span><input type="text" class="form-control" inputmode="numeric" placeholder="0" :disabled="cart.length === 0" :value="ongkirGlobal ? formatRupiah(ongkirGlobal) : ''" @input="updateOngkirGlobal" @focus="$event.target.select()"></span>
-                    </label>
-                </div>
-                <dl class="pos-ref-lines">
-                    <div><dt>Subtotal Item (<span x-text="totalProduk"></span>)</dt><dd>Rp <span x-text="formatRupiah(subtotal)"></span></dd></div>
-                    <div><dt>Diskon Transaksi</dt><dd x-text="diskonGlobalRupiah > 0 ? '-Rp ' + formatRupiah(diskonGlobalRupiah) + (diskonGlobalType === 'percent' ? ' (' + String(diskonGlobal).replace('.', ',') + '%)' : '') : 'Rp 0'"></dd></div>
-                    <div><dt>Ongkos Kirim</dt><dd x-text="ongkirBersih > 0 ? '+Rp ' + formatRupiah(ongkirBersih) : 'Rp 0'"></dd></div>
-                </dl>
-            </div>
-
-
+            @unless ($outside) @include('pos::pos.segment.ringkasan-fields') @endunless
         </div></div>
 
+        @if ($outside)
+        <div class="pos-ref-total">
+        @else
         <div class="pos-ref-total is-toggle" @click="sweepOpen = !sweepOpen" role="button" tabindex="0" @keydown.enter.self="sweepOpen = !sweepOpen" @keydown.space.prevent.self="sweepOpen = !sweepOpen" :aria-expanded="sweepOpen" aria-controls="collapseTotal" aria-label="Rincian total: Diskon dan ongkos kirim">
+        @endif
             <div class="pos-ref-total__label">Total Belanja <span>(<span x-text="totalProduk"></span>)</span></div>
             <div class="pos-ref-total__amount">Rp <span x-text="formatRupiah(totalHargaKeseluruhan)"></span></div>
         </div>
