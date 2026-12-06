@@ -1941,7 +1941,9 @@ class ProductController extends Controller
         }
 
         if ($request->filled('reference') && $request->reference != 'all') {
-            $query->whereRaw("transaction_stock.url COLLATE utf8mb4_unicode_ci = ?", [$request->reference]);
+            // No COLLATE: on the server the stock views were created over a utf8mb3 connection, so url is utf8mb3
+            // and "COLLATE utf8mb4_unicode_ci" is refused (error 1253). The bound value adapts to the column.
+            $query->where('transaction_stock.url', $request->reference);
         }
 
         if ($request->filled('stock_direction') && $request->stock_direction !== 'all') {
