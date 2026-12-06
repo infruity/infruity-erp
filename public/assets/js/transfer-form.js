@@ -8,7 +8,7 @@
             transactionId: transaction.id || null, invoiceNumber: transaction.invoice_number || config.invoiceNumber || '',
             status: transaction.status || 'temp', receiving: !!config.receiving, readOnly: !!config.readOnly, canReceive: !!config.canReceive,
             branchOpen: false, destinationOpen: false, cart: [], products: [], productSearch: '', productsError: '', loadingProducts: false, productRequest: 0,
-            editingId: null, modalItem: {}, qtyInput: '', modalError: '', saveError: '', saving: false, savingStatus: '', dirty: false, navigationAllowed: false,
+            editingId: null, modalItem: {}, qtyInput: '', modalError: '', modalNote: '', saveError: '', swipedLine: null, swipeStart: null, swipedAt: 0, saving: false, savingStatus: '', dirty: false, navigationAllowed: false,
             init() {
                 this.cart = (config.details || []).map(detail => {
                     const history = [...(detail.corrections || [])].sort((a,b) => Number(b.id) - Number(a.id));
@@ -51,7 +51,7 @@
             openAddModal() {
                 if (this.readOnly || this.receiving || this.saving || !this.branchId) return;
                 this.editingId = null; this.modalItem = {id:null,name:'',unit:'',qty:0,price:0,stock:null,discount:0};
-                this.qtyInput = ''; this.productSearch = ''; this.modalError = ''; this.showItemModal(); this.loadProducts();
+                this.qtyInput = ''; this.productSearch = ''; this.modalError = ''; this.modalNote = ''; this.showItemModal(); this.loadProducts();
             },
             openItem(item) {
                 if (this.saving || (this.readOnly && !this.canReceive)) return;
@@ -59,7 +59,7 @@
                 this.productSearch = ''; this.modalError = ''; this.showItemModal();
                 if (!this.receiving) this.loadProducts();
             },
-            closeItemModal() { this.$refs.itemModal.close(); this.productRequest++; this.loadingProducts = false; this.modalError = ''; },
+            closeItemModal() { this.$refs.itemModal.close(); this.productRequest++; this.loadingProducts = false; this.modalError = ''; this.modalNote = ''; },
             async loadProducts() {
                 const request = ++this.productRequest, branch = this.branchId;
                 this.loadingProducts = true; this.productsError = '';
@@ -117,8 +117,33 @@
                     if (index < 0) { this.modalError = 'Produk tidak ditemukan. Buka ulang item.'; return; }
                     this.cart.splice(index,1,item);
                 } else this.cart.push(item);
-                this.markDirty(); this.closeItemModal();
+                this.markDirty();
+                // Adding keeps the popup open for the next product; it closes by the X, a tap outside, or when editing a line.
+                if (this.editingId === null) {
+                    this.modalItem = {id:null,name:'',unit:'',qty:0,price:0,stock:null,discount:0};
+                    this.qtyInput = ''; this.modalError = ''; this.modalNote = item.name + ' ditambahkan.';
+                    return;
+                }
+                this.closeItemModal();
             },
+            // Below 1280px a product line is swiped left to reveal "Hapus"; wider screens keep the button in the popup.
+            get canSwipe() { return !this.receiving && !this.readOnly && !this.saving && !root.matchMedia?.('(min-width: 1280px)').matches; },
+            swipeDown(item, event) { this.swipeStart = this.canSwipe ? {id: item.id, x: event.clientX, y: event.clientY} : null; },
+            swipeMove(event) {
+                if (!this.swipeStart) return;
+                const dx = event.clientX - this.swipeStart.x;
+                if (Math.abs(dx) < 35 || Math.abs(dx) < Math.abs(event.clientY - this.swipeStart.y)) return;
+                this.swipedLine = dx < 0 ? this.swipeStart.id : null;
+                this.swipedAt = Date.now();
+            },
+            swipeUp() { this.swipeStart = null; },
+            tapLine(item) {
+                // The click that ends a swipe, or a tap while a line is open, must not open the popup.
+                if (Date.now() - this.swipedAt < 400) return;
+                if (this.swipedLine !== null) { this.swipedLine = null; return; }
+                this.openItem(item);
+            },
+            removeLine(item) { this.swipedLine = null; this.cart = this.cart.filter(p => String(p.id) !== String(item.id)); this.markDirty(); },
             deleteItem() { if (this.receiving || this.readOnly) return; this.cart = this.cart.filter(p => String(p.id) !== String(this.editingId)); this.markDirty(); this.closeItemModal(); },
             validate() {
                 if (!this.branchId || !this.destinationId) return 'Pilih cabang asal dan tujuan pengiriman.';

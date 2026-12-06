@@ -261,3 +261,20 @@ dialog.transfer-alert-modal[open]::backdrop { background:rgba(0,0,0,.5); }
 .transfer-alert-actions .transfer-action { flex:1; height:44px; min-height:0; padding:0; border-radius:12px; font-size:12px; font-weight:700; }
 .transfer-alert-actions .transfer-action:not(.transfer-action-primary) { border:1px solid #e5e7eb; background:transparent; color:#374151; }
 .transfer-alert-actions .transfer-action-primary { background:#0b595b; color:#fff; box-shadow:0 4px 6px -1px rgba(11,89,91,.2), 0 2px 4px -2px rgba(11,89,91,.2); }
+
+/* The popup keeps one size: the error / "ditambahkan" line has its own reserved slot (two lines), so showing it never moves the layout. */
+.transfer-form .transfer-modal-message { min-height:40px; margin-top:10px; }
+.transfer-form .transfer-modal-message .transfer-error { margin:0; }
+.transfer-form .transfer-modal-added { margin:0; font-size:12px; line-height:1.6; font-weight:600; color:#0b595b; }
+
+/* Swipe a product line left (below 1280px) to reveal "Hapus". */
+.transfer-form .transfer-cart-swipe { position:relative; overflow:hidden; margin:0 -8px; }
+.transfer-form .transfer-cart-swipe .transfer-cart-item { position:relative; z-index:1; width:100%; margin:0; border-top:0; padding:4px 10px 12px; touch-action:pan-y; user-select:none; transition:transform .2s ease-out; }
+.transfer-form .transfer-cart-swipe ~ .transfer-cart-swipe .transfer-cart-item { border-top:1px solid #f3f4f6; padding:12px 10px; }
+.transfer-form .transfer-cart-swipe .transfer-cart-item.is-swiped { transform:translateX(-72px); }
+.transfer-form .transfer-cart-swipe__delete { position:absolute; top:0; right:0; bottom:0; display:flex; width:72px; flex-direction:column; align-items:center; justify-content:center; gap:2px; border:0; background:#ef4444; color:#fff; font-size:16px; cursor:pointer; }
+.transfer-form .transfer-cart-swipe__delete span { font-size:10px; font-weight:700; }
+/* No red slivers: square corners, and "Hapus" is only visible while its line is open (hidden after the slide-back finishes). */
+.transfer-form .transfer-cart-swipe .transfer-cart-item { border-radius:0; }
+.transfer-form .transfer-cart-swipe__delete { visibility:hidden; transition:visibility 0s linear .2s; }
+.transfer-form .transfer-cart-swipe:has(.is-swiped) .transfer-cart-swipe__delete { visibility:visible; transition-delay:0s; }
