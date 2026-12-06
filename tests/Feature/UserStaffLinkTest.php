@@ -346,6 +346,42 @@ class UserStaffLinkTest extends TestCase
         ]);
     }
 
+    public function test_a_rejected_employee_edit_keeps_every_entry_and_names_the_problem(): void
+    {
+        DB::table('position')->insert(['id' => 2, 'name' => 'Kasir', 'department_id' => 1]);
+
+        $this->followingRedirects()->put('/staff/10', [
+            'staff_name' => 'Nama Yang Diketik',
+            'date_in' => '2026-13-45',
+            'positions' => [2],
+            'branch_id' => 1,
+            'role_ids' => [3],
+        ])->assertOk()
+            ->assertSee('Tanggal Masuk tidak valid. Pilih ulang dari kalender.')
+            ->assertSee('value="Nama Yang Diketik"', false)
+            ->assertViewHas('editingStaff')
+            ->assertSeeInOrder(['id="staff-edit-form"', 'value="2" checked', 'value="1" checked', 'value="3" checked'], false);
+    }
+
+    public function test_a_failed_save_keeps_the_entries_and_hides_the_database_error(): void
+    {
+        DB::unprepared("CREATE TRIGGER staff_role_fails BEFORE INSERT ON staff_role BEGIN SELECT RAISE(ABORT, 'database detail'); END");
+        $input = ['staff_name' => 'Nama Yang Diketik', 'date_in' => '2026-10-28', 'positions' => [1], 'branch_id' => 1, 'role_ids' => [3]];
+
+        foreach ([
+            fn () => $this->put('/staff/10', $input),
+            fn () => $this->post('/staff', $input),
+        ] as $save) {
+            $this->followingRedirects();
+            $save()->assertOk()
+                ->assertSee('Isian Anda belum dihapus, silakan coba simpan lagi.')
+                ->assertSee('value="Nama Yang Diketik"', false)
+                ->assertSee("value: '2026-10-28'", false)
+                ->assertDontSee('SQLSTATE')
+                ->assertDontSee('database detail');
+        }
+    }
+
     public function test_staff_creation_does_not_provision_an_account_from_account_fields(): void
     {
         $this->post('/staff', [
