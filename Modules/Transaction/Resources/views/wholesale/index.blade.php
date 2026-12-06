@@ -117,8 +117,7 @@
                     visible: false,
                     item: null,
                     show(detail) { this.item = detail; this.visible = true; this.$nextTick(() => { this.open = true; }); document.body.classList.add('overflow-hidden'); this.$nextTick(() => this.$refs.close?.focus()); },
-                    close() { this.open = false; document.body.classList.remove('overflow-hidden'); setTimeout(() => { if (!this.open) this.visible = false; }, 220); },
-                    remove() { const id = this.item?.id; const label = this.item?.order_number; this.close(); if (id) window.deleteProduct(id, label); }
+                    close() { this.open = false; document.body.classList.remove('overflow-hidden'); setTimeout(() => { if (!this.open) this.visible = false; }, 220); }
                 }"
                 @wholesale-detail-open.window="show($event.detail)"
                 @keydown.escape.window="close()"
@@ -154,10 +153,9 @@
                             </div>
                         </div>
                     </div>
-                    <div class="flex w-full border-t border-gray-100" x-show="item?.can_edit || item?.can_delete">
-                        <a x-show="item?.can_edit" :href="item?.edit_url" class="flex items-center justify-center gap-2 flex-1 py-4 text-sm font-semibold text-[#0b595b] hover:bg-emerald-50 transition-colors"><i class="ph-bold ph-pencil-simple" aria-hidden="true"></i>Edit</a>
-                        <div x-show="item?.can_edit && item?.can_delete" class="w-px bg-gray-100"></div>
-                        <button x-show="item?.can_delete" type="button" class="flex items-center justify-center gap-2 flex-1 py-4 text-sm font-semibold text-red-500 hover:bg-red-50 transition-colors" @click="remove()"><i class="ph-bold ph-trash" aria-hidden="true"></i>Hapus</button>
+                    <div class="flex w-full gap-3 px-6 pb-6" x-show="item?.can_edit || item?.result_url">
+                        <a x-show="item?.result_url" :href="item?.result_url" class="flex h-11 flex-1 items-center justify-center rounded-xl bg-[#0b595b] text-sm font-semibold text-white hover:bg-[#08484a] hover:text-white transition-colors">Lihat</a>
+                        <a x-show="item?.can_edit" :href="item?.edit_url" class="flex h-11 flex-1 items-center justify-center rounded-xl bg-[#0b595b] text-sm font-semibold text-white hover:bg-[#08484a] hover:text-white transition-colors">Edit</a>
                     </div>
                 </section>
             </div>
@@ -207,7 +205,15 @@
         .wholesale-empty-link:hover { background:#08484a; color:white; }
         .wholesale-order-copy:focus-visible, .wholesale-action-button:focus-visible { outline:2px solid #0b595b; outline-offset:2px; }
         #wholesale-table tbody tr.is-openable { cursor:pointer; }
+        .wholesale-swipe-delete { display:none; }
         @media (max-width:1279px) {
+            /* Swipe a row left to reveal "Hapus"; the popup no longer carries it. */
+            #wholesale-table_wrapper .table-responsive { overflow-x:clip !important; overflow-y:visible; }
+            #wholesale-table tbody tr.is-swipable { position:relative; touch-action:pan-y; user-select:none; transition:transform .2s ease-out, background-color .16s ease; }
+            #wholesale-table tbody tr.is-swipable a { -webkit-user-drag:none; }
+            #wholesale-table tbody tr.is-swiped { transform:translateX(-72px); }
+            #wholesale-table .wholesale-swipe-delete { position:absolute; top:0; bottom:0; left:100%; display:flex; width:72px; flex-direction:column; align-items:center; justify-content:center; gap:2px; border:0; background:#ef4444; color:#fff; font-size:16px; cursor:pointer; }
+            #wholesale-table .wholesale-swipe-delete span { font-size:10px; font-weight:700; }
             #wholesale-table, #wholesale-table tbody { display:block; width:100% !important; }
             #wholesale-table thead { display:none; }
             #wholesale-table tbody tr { display:grid; grid-template-columns:minmax(0,1fr) minmax(126px,auto); grid-template-areas:'order status'; align-items:center; gap:4px 14px; border-bottom:1px solid #f1f3f5; padding:14px clamp(16px,3vw,24px); transition:background-color .16s ease; }
@@ -395,7 +401,15 @@
                     $('#wholesale-count-shown, #wholesale-count-shown-mobile').text((info.recordsDisplay ? info.end - info.start : 0).toLocaleString('id-ID'));
                     $('#wholesale-count-total, #wholesale-count-total-mobile').text(Number(info.recordsDisplay).toLocaleString('id-ID'));
                     this.api().rows({ page: 'current' }).every(function () {
-                        $(this.node()).toggleClass('is-openable', Boolean(this.data()?.detail_payload));
+                        const detail = this.data()?.detail_payload;
+                        const $row = $(this.node());
+                        $row.toggleClass('is-openable', Boolean(detail)).removeClass('is-swiped').toggleClass('is-swipable', Boolean(detail?.can_delete));
+                        $row.find('.wholesale-swipe-delete').remove();
+                        if (detail?.can_delete) {
+                            $('<button type="button" class="wholesale-swipe-delete"><i class="ph-bold ph-trash" aria-hidden="true"></i><span>Hapus</span></button>')
+                                .attr('aria-label', 'Hapus pengadaan ' + detail.order_number)
+                                .appendTo($row.find('.wholesale-status-column'));
+                        }
                     });
                     wholesaleLoadMorePending = false;
                     const remaining = info.recordsDisplay - info.end;
@@ -411,12 +425,45 @@
                 window.dispatchEvent(new CustomEvent('wholesale-detail-open', { detail: row.detail_payload }));
             }
 
+            let swipe = null;
+            let swipedAt = 0;
+            const closeSwiped = (except) => $('#wholesale-table tbody tr.is-swiped').not(except || []).removeClass('is-swiped');
+            $('#wholesale-table tbody')
+                .on('pointerdown', 'tr.is-swipable', function (event) {
+                    if ($(event.target).closest('.wholesale-swipe-delete').length) return;
+                    swipe = { row: this, x: event.clientX, y: event.clientY };
+                })
+                .on('pointermove', 'tr.is-swipable', function (event) {
+                    if (!swipe || swipe.row !== this) return;
+                    const dx = event.clientX - swipe.x;
+                    if (Math.abs(dx) < 35 || Math.abs(dx) < Math.abs(event.clientY - swipe.y)) return;
+                    closeSwiped(this);
+                    $(this).toggleClass('is-swiped', dx < 0);
+                    swipedAt = Date.now();
+                })
+                .on('pointerup pointercancel pointerleave', 'tr.is-swipable', function () { swipe = null; })
+                .on('focusin', '.wholesale-swipe-delete', function () { if (this.matches(':focus-visible')) $(this).closest('tr').addClass('is-swiped'); })
+                .on('focusout', '.wholesale-swipe-delete', function () { $(this).closest('tr').removeClass('is-swiped'); })
+                .on('click', '.wholesale-swipe-delete', function () {
+                    const detail = wholesaleDataTable.row($(this).closest('tr')).data()?.detail_payload;
+                    closeSwiped();
+                    if (detail) deleteProduct(detail.id, detail.order_number);
+                });
+            // The click that ends a swipe must not open the popup, and a tap while a row is open only closes it.
+            function swipeTookClick() {
+                if (Date.now() - swipedAt < 400) return true;
+                if (!$('#wholesale-table tbody tr.is-swiped').length) return false;
+                closeSwiped();
+                return true;
+            }
+
             $('#wholesale-table tbody').on('click', 'tr', function (event) {
-                if ($(event.target).closest('a, button').length) return;
+                if ($(event.target).closest('a, button').length || swipeTookClick()) return;
                 openWholesaleDetail(this);
             });
             $('#wholesale-table tbody').on('click', '.wholesale-open-detail', function (event) {
                 event.preventDefault();
+                if (swipeTookClick()) return;
                 openWholesaleDetail($(this).closest('tr'));
             });
 
