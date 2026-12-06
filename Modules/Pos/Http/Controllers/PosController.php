@@ -428,9 +428,7 @@ class PosController extends Controller
             if ($due <= 0 && $amount > 0) {
                 throw ValidationException::withMessages(['payments' => 'Tidak ada sisa tagihan yang dapat dibayar. Isi pembayaran Rp0 untuk menyelesaikan transaksi.']);
             }
-            if ($due > 0 && $amount <= 0) {
-                throw ValidationException::withMessages(['payments' => 'Jumlah rincian pembayaran harus positif dan sama dengan total pembayaran.']);
-            }
+            // Rp0 with a balance still due is allowed: the note is kept as "Belum Bayar" (debt, nothing paid yet).
             $change = max(0, $amount - $due);
             if ($change > 0 && collect($paymentNames)->contains(fn ($name) => strtolower($name) !== 'cash')) {
                 throw ValidationException::withMessages(['payments' => 'Kembalian hanya dapat diberikan untuk pembayaran tunai.']);

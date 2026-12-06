@@ -120,6 +120,21 @@ class PosHppAtPaymentTest extends TestCase
         $this->assertSame(18.0, InventorySnapshot::stockAvailable([$this->fruit], $this->branch)[$this->fruit]);
     }
 
+    public function test_paying_rp0_on_a_sale_with_a_balance_keeps_it_unpaid_and_payable_later(): void
+    {
+        $this->at('09:00');
+        $pos = $this->saleOfFruit();
+        $this->pay($pos, 0);
+
+        $row = DB::table('pos_transaction')->where('id', $pos)->first();
+        $this->assertSame('debt', $row->status);
+        $this->assertEquals(0, $row->paid);
+
+        $this->at('10:00');
+        $this->pay($pos, 80000);
+        $this->assertSame('paid', DB::table('pos_transaction')->where('id', $pos)->value('status'));
+    }
+
     public function test_paying_off_a_debt_does_not_move_the_hpp_again(): void
     {
         $this->at('09:00');
