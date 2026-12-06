@@ -382,3 +382,9 @@ body:has(.production-reference-ingredient-modal.show) .modal-backdrop.show { bac
 
 /* Biaya Produksi: satu baris penuh di atas Modal / Satuan. */
 .production-ref-totals .production-ref-field--wide { grid-column:1 / -1; }
+/* View only (Lihat): the same form, locked, with a single "Kembali" like the finished Pengadaan. */
+.production-ref.is-view-only .production-ref-composition__head > button, .production-ref.is-view-only .production-ref-row__delete, .production-ref.is-view-only .production-ref-required, .production-ref.is-view-only .ph-caret-down { display:none !important; }
+.production-create-reference .production-ref.is-view-only .production-ref-composition__body { overflow:visible; }
+.production-ref-back { display:inline-flex; width:100%; min-height:44px; align-items:center; justify-content:center; border-radius:12px; background:#0b595b; color:#fff; font-size:12px; font-weight:700; text-decoration:none; }
+.production-ref-back:hover { background:#08484a; color:#fff; text-decoration:none; }
+.production-create-reference .production-ref.is-view-only .production-ref-readout, .production-create-reference .production-ref.is-view-only .production-ref-readout.is-locked, .production-create-reference .production-ref.is-view-only .production-ref-readout input, .production-create-reference .production-ref.is-view-only input#quantity { background:#fff !important; }

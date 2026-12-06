@@ -3,7 +3,7 @@
     $sortirFormHeader = request()->routeIs('sortir.create', 'sortir.edit', 'sortir.show');
     $transferFormHeader = request()->routeIs('transfer-pengirim.create', 'transfer-pengirim.edit', 'transfer-pengirim.show', 'transfer-penerima.show');
     $arusKasFormHeader = request()->routeIs('arus-kas.create', 'arus-kas.edit');
-    $productionCreateHeader = request()->routeIs('production.create', 'production.edit');
+    $productionCreateHeader = request()->routeIs('production.create', 'production.edit') || (request()->routeIs('production.detail') && request()->boolean('view'));
     $posCreateHeader = request()->routeIs('pos.create');
     $orderBookFormHeader = request()->routeIs('order-book.create', 'order-book.edit');
     $notaFormHeader = request()->routeIs('setting-nota.index') && request()->filled('cabang_filter');
