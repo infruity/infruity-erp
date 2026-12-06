@@ -124,4 +124,9 @@
     @media(min-width:640px) { .sortir-canvas { padding:24px; } .sortir-branch-card { padding:20px; } .sortir-items-header { padding:16px 24px; } .sortir-items-body { padding:20px 24px; } .sortir-summary { padding:16px 24px 20px; } .sortir-summary-total h2, .sortir-summary-total strong { font-size:18px; } .sortir-action { font-size:13px!important; } .sortir-modal .modal-body { padding:20px; } }
     @media(max-width:359px) { .sortir-canvas { padding:16px 12px; gap:16px; } .sortir-summary { padding-left:12px; padding-right:12px; } .sortir-summary-total h2 { font-size:14px; } .sortir-summary-actions { gap:8px; } .sortir-action { padding:10px 7px; font-size:11px!important; } .sortir-items-header { padding:14px; } }
     @media(prefers-reduced-motion:reduce) { .sortir-form *, .sortir-modal * { transition:none!important; } }
+    /* View only (Lihat): the same form, locked, white fields and a single "Kembali". */
+    .sortir-form.is-view-only .sortir-cart-item:disabled { opacity:1; cursor:default; background:#fff; }
+    .sortir-form.is-view-only .sortir-branch-trigger { background:#fff!important; }
+    .sortir-form.is-view-only .sortir-branch-trigger i { display:none; }
+    .sortir-form .sortir-view-back { display:flex; flex:1; align-items:center; justify-content:center; text-decoration:none; }
 </style>

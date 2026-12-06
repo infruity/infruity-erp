@@ -93,6 +93,11 @@ class SortirController extends Controller
         $data['data']           = $this->accessibleSortir($id);
         $data['detail']         = SortirDetail::with('product', 'product.unit')->where('sortir_id', $id)->get();
         $data['invoice_number'] = $data['data']->invoice_number;
+        // "Lihat" in the list popup: the form itself, locked, with only "Kembali".
+        if (request()->boolean('view')) {
+            return view('transaction::sortir.create', $data + ['alpinejs' => true, 'branches' => $this->branches(), 'sortirViewOnly' => true]);
+        }
+
         return view('transaction::sortir.show', $data);
     }
 
