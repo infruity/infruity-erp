@@ -26,6 +26,33 @@ class StockHistoryLedgerFilterTest extends TestCase
         $this->assertStringContainsString('->skipTotalRecords()', $source);
     }
 
+    /** On the server the stock views are utf8mb3; forcing a utf8mb4 collation on url failed with error 1253. */
+    public function test_reference_filter_does_not_force_a_collation_on_the_view_column(): void
+    {
+        $source = file_get_contents(base_path('Modules/Master/Http/Controllers/ProductController.php'));
+
+        $this->assertStringNotContainsString('transaction_stock.url COLLATE', $source);
+        $this->assertStringContainsString("->where('transaction_stock.url', \$request->reference)", $source);
+    }
+
+    public function test_reference_filter_works_on_a_view_created_over_a_utf8mb3_connection(): void
+    {
+        if (\DB::connection()->getDriverName() !== 'mysql') {
+            $this->markTestSkipped('Needs MySQL or MariaDB.');
+        }
+
+        $db = \DB::connection();
+        $db->statement('SET NAMES utf8mb3');
+        $db->statement("CREATE OR REPLACE VIEW test_utf8mb3_ledger AS SELECT 'pos' AS url UNION ALL SELECT 'transfer'");
+        $db->statement('SET NAMES utf8mb4 COLLATE utf8mb4_unicode_ci');
+
+        try {
+            $this->assertSame(1, $db->table('test_utf8mb3_ledger')->where('url', 'pos')->count());
+        } finally {
+            $db->statement('DROP VIEW IF EXISTS test_utf8mb3_ledger');
+        }
+    }
+
     public function test_without_mysql_the_plain_view_is_used(): void
     {
         if (\DB::connection()->getDriverName() === 'mysql') {
