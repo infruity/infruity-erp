@@ -32,7 +32,7 @@ final class PosFormUiContractTest extends TestCase
         $form = $this->form();
 
         $this->assertStringContainsString('Daftar Belanja', $form);
-        $this->assertStringContainsString('class="pos-form pos-form--reference"', $form);
+        $this->assertStringContainsString('class="pos-form pos-form--reference pos-form--kasir"', $form);
         $this->assertStringNotContainsString('erp-editor-summary', $form);
         // The first card only asks for branch and customer, like the reference.
         $this->assertStringNotContainsString('Informasi Transaksi', $form);
@@ -163,6 +163,9 @@ final class PosFormUiContractTest extends TestCase
         // The row shows the gross line total, like the nota; the discount sits on its own line below it.
         // Gross = stored total (what the cashier typed, so it matches Total Belanja) + discount; price x qty only when no total is stored.
         $this->assertStringContainsString("return net ? net + Number(item.discount || 0) : item.price * item.qty;", $cart);
+        // A discounted row also gets a "Setelah diskon" line under the discount line with the amount after it (the stored total).
+        $this->assertStringContainsString('class="pos-cart-after" x-show="item.discount > 0"', $cart);
+        $this->assertStringContainsString("return net ? net : Math.max(0, item.price * item.qty - Number(item.discount || 0));", $cart);
     }
 
     public function test_summary_keeps_discount_and_shipping_and_a_docked_footer_owns_total_and_actions(): void

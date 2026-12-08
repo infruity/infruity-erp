@@ -59,6 +59,36 @@
         @include('pos::pos.segment.payment-schedule')
     </section>
 
+    {{-- Diskon Nota and Ongkos Kirim are editable while the transaction is still a draft; every figure follows the typing and is saved on change. --}}
+    <section class="pos-card pos-card--pay-summary" aria-label="Diskon, ongkos kirim, dan rincian">
+        <div class="pos-ref-summary">
+            <div class="pos-ref-summary__inputs">
+                <div class="pos-ref-money">
+                    <span class="pos-ref-money__title">Diskon Nota</span>
+                    @if ($isDraftLike)
+                    <span class="pos-ref-money__field"><span x-text="discountType === 'percent' ? '%' : 'Rp'">Rp</span><input type="text" class="form-control" inputmode="numeric" autocomplete="off" x-model="discountInput" @input="typeDiscount()" @change="saveTotals()" @keydown.enter.prevent="$event.target.blur()" placeholder="0" aria-label="Diskon nota"></span>
+                    @else
+                    <span class="pos-ref-money__field is-readonly"><span>{{ \App\Support\PosDiscount::isPercent($discountValue, $data->discount_type) ? '%' : 'Rp' }}</span><input type="text" class="form-control" value="{{ $discountValue > 0 ? number_format($discountValue, 0, ',', '.') : '' }}" placeholder="0" readonly aria-label="Diskon nota"></span>
+                    @endif
+                </div>
+                <div class="pos-ref-money">
+                    <span class="pos-ref-money__title">Ongkos Kirim</span>
+                    @if ($isDraftLike)
+                    <span class="pos-ref-money__field"><span>Rp</span><input type="text" class="form-control" inputmode="numeric" autocomplete="off" x-model="ongkirInput" @input="ongkirInput = fmtDigits(ongkirInput)" @change="saveTotals()" @keydown.enter.prevent="$event.target.blur()" placeholder="0" aria-label="Ongkos kirim"></span>
+                    @else
+                    <span class="pos-ref-money__field is-readonly"><span>Rp</span><input type="text" class="form-control" value="{{ (float) $data->ongkir > 0 ? number_format((float) $data->ongkir, 0, ',', '.') : '' }}" placeholder="0" readonly aria-label="Ongkos kirim"></span>
+                    @endif
+                </div>
+                <p class="pos-ref-money__error" x-show="totalsMessage" x-cloak x-text="totalsMessage" role="alert"></p>
+            </div>
+            <dl class="pos-ref-lines">
+                <div><dt>Subtotal Item ({{ $detail->count() }})</dt><dd>{{ $rupiah($itemsSubtotal) }}</dd></div>
+                <div><dt @if ($isDraftLike) x-text="liveDiscountLabel" @endif>Diskon Transaksi{{ \App\Support\PosDiscount::isPercent($discountValue, $data->discount_type) ? ' ('.rtrim(rtrim(number_format($discountValue, 2, ',', '.'), '0'), ',').'%)' : '' }}</dt><dd @if ($isDraftLike) x-text="liveDiscountText" @endif>{{ $rupiah($discountAmount) }}</dd></div>
+                <div><dt>Ongkos Kirim</dt><dd @if ($isDraftLike) x-text="liveShippingText" @endif>{{ $rupiah(max(0, (float) $data->ongkir - $shippingDiscountAmount)) }}</dd></div>
+            </dl>
+        </div>
+    </section>
+
     <section class="pos-card pos-card--fields pos-card--pay pos-card--pay-main" aria-labelledby="pos-pay-method-title">
         <div class="pos-pay-head"><h2 id="pos-pay-method-title" class="pos-pay-label">METODE PEMBAYARAN</h2><button type="button" class="pos-pay-head__add" :disabled="!split || loading || retryPending" @click="addPayment()">+ Tambah</button></div>
         <div class="pos-pay-row">

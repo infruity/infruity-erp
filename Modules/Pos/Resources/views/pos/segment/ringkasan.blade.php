@@ -1,9 +1,5 @@
 @php($outside = $summaryOutside ?? false)
-@if ($outside)
-<section class="pos-card pos-card--summary" aria-label="Diskon, ongkos kirim, dan rincian">
-    @include('pos::pos.segment.ringkasan-fields')
-</section>
-@endif
+{{-- Kasir ($outside): Diskon Nota, Ongkos Kirim and the rincian live on the Pembayaran page, so only the footer is drawn here. --}}
 <div class="pos-ref-root{{ $outside ? ' pos-ref-root--flat' : '' }}" x-data="{ sweepOpen: false, touchY: 0 }" @keydown.escape.window="sweepOpen = false">
 @unless ($outside)
 <div class="pos-ref-backdrop" x-show="sweepOpen" x-cloak x-transition:enter="pos-fade-in" x-transition:enter-start="pos-fade-from" x-transition:enter-end="pos-fade-to" x-transition:leave="pos-fade-out" x-transition:leave-start="pos-fade-to" x-transition:leave-end="pos-fade-from" @click="sweepOpen = false"></div>
