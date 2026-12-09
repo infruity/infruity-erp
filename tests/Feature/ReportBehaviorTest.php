@@ -144,6 +144,23 @@ class ReportBehaviorTest extends TestCase
         $this->assertSame([], $response->json('data'));
     }
 
+    /** A typed line total (Rp 24.000 for 0,53 kg at Rp 45.000) keeps Subtotal and Total of the history row equal, not 23.850. */
+    public function test_product_sales_history_shows_the_stored_line_amount_not_price_times_quantity(): void
+    {
+        $today = date('Y-m-d');
+        $posId = $this->sale($this->branchA, 'paid', $today, [[$this->jeruk, 0.53, 45000]]);
+        DB::table('pos_transaction_detail')->where('pos_id', $posId)->update(['subtotal' => 24000]);
+
+        $this->asAdmin();
+        $rows = $this->getJson('/report-product-sales/history?' . http_build_query([
+            'product_id' => $this->jeruk, 'branch' => $this->branchA, 'start_date' => $today, 'end_date' => $today,
+        ]))->assertOk()->json('data');
+
+        $this->assertCount(1, $rows);
+        $this->assertSame('Rp 24.000', $rows[0]['subtotal']);
+        $this->assertSame('Rp 24.000', $rows[0]['total']);
+    }
+
     public function test_transaction_report_lists_only_the_requested_branch(): void
     {
         $today = date('Y-m-d');

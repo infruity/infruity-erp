@@ -193,7 +193,10 @@
                     @php
                         $name = $item->type == 'parcel' ? ($item->product?->description ?? 'Produk Dihapus') : ($item->product?->name ?? 'Produk Dihapus');
                         $unit = $item->type == 'parcel' ? 'Paket' : ($item->product?->unit?->abbreviation ?? 'Pcs');
-                        $originalSubTotal = $item->price * $item->quantity;
+                        // The line amount is what was stored (subtotal is net of the line discount), never price x quantity: a cashier
+                        // may type the total (Rp 24.000 of a Rp 45.000/kg fruit), and the quantity worked out from it is rounded to two
+                        // decimals (0,53 kg), so price x quantity (23.850) would not match the amount charged.
+                        $originalSubTotal = (float) $item->subtotal + (float) $item->discount;
                         $gross = $originalSubTotal;
                         // The line stores only the discount amount, not how it was typed. A whole or half percent that reproduces the amount
                         // exactly is shown as a percentage; anything else (e.g. Rp 10.000 on Rp 35.000 = 28,57%) is a nominal discount.

@@ -711,7 +711,7 @@
                                     @isset($item->discount)
                                         @if ($item->discount > 0)
                                             @php
-                                                $originalSubTotal = $item->price * $item->quantity;
+                                                $originalSubTotal = (float) $item->subtotal + (float) $item->discount; // stored amount, not price x quantity
                                                 $discountPercentPerItem = $originalSubTotal > 0 ? round(($item->discount / $originalSubTotal) * 100) : 0;
                                             @endphp
                                             <span>Diskon
