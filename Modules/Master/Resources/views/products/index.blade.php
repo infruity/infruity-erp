@@ -872,7 +872,12 @@
             $editor.data('close', closeEditor);
             function saveEditor() {
                 var value = $input.val().replace(/\D/g, '');
-                if (value === '') { $input.focus(); return; }
+                if (value === '') {
+                    // Say why nothing happened instead of only refocusing: the cashier would think the button is broken.
+                    Swal.fire({ icon: 'warning', title: 'Harga belum diisi', text: 'Isi harga baru, atau tekan X / Esc untuk membatalkan.' })
+                        .then(function() { $input.trigger('focus'); });
+                    return;
+                }
                 if (Number(value) !== Number(currentValue)) updatePrice(id, value);
                 closeEditor();
             }
