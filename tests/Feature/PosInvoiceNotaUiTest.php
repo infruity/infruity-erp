@@ -53,9 +53,28 @@ final class PosInvoiceNotaUiTest extends TestCase
 
     public function test_item_gross_matches_the_price_and_quantity_shown_on_the_receipt(): void
     {
-        $html = $this->render('draft', [], false, true, ['quantity' => 10, 'price' => 16000, 'subtotal' => 160000, 'discount' => 160000]);
+        // A fully discounted line: subtotal is stored net of the discount, so it is 0 and the gross is 0 + 160.000.
+        $html = $this->render('draft', [], false, true, ['quantity' => 10, 'price' => 16000, 'subtotal' => 0, 'discount' => 160000]);
 
         $this->assertMatchesRegularExpression('/10 Pcs x Rp 16\.000\s*<\/span>\s*<span>Rp 160\.000<\/span>/', $html);
+    }
+
+    /** INV20261209032: the cashier typed Rp 24.000 of a Rp 45.000/kg fruit; the quantity was rounded to 0,53 (= 23.850). */
+    public function test_a_typed_line_total_is_shown_as_typed_not_as_price_times_rounded_quantity(): void
+    {
+        $html = $this->render('draft', ['total' => 24000], false, true, ['quantity' => 0.53, 'price' => 45000, 'subtotal' => 24000, 'discount' => 0]);
+
+        $this->assertMatchesRegularExpression('/0,53 Pcs x Rp 45\.000\s*<\/span>\s*<span>Rp 24\.000<\/span>/', $html);
+        $this->assertStringNotContainsString('Rp 23.850', $html);
+        $this->assertMatchesRegularExpression('/Subtotal<\/span><span>Rp 24\.000/', $html, 'the lines add up to the subtotal');
+    }
+
+    public function test_a_typed_line_total_with_a_line_discount_shows_the_amount_before_the_discount(): void
+    {
+        $html = $this->render('draft', [], false, true, ['quantity' => 0.53, 'price' => 45000, 'subtotal' => 22000, 'discount' => 2000]);
+
+        $this->assertMatchesRegularExpression('/0,53 Pcs x Rp 45\.000\s*<\/span>\s*<span>Rp 24\.000<\/span>/', $html);
+        $this->assertStringContainsString('-Rp 2.000', $html);
     }
 
     public function test_follows_the_reference_nota_layout(): void

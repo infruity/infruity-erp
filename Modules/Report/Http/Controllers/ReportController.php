@@ -1063,8 +1063,10 @@ class ReportController extends Controller
             }
 
             $txDate = \Carbon\Carbon::parse($detail->tx_date);
-            $subtotal = $detail->price * $detail->quantity;
             $discount = $detail->discount ?? 0;
+            // Before the line discount, from the stored amount: price x quantity misses a total the cashier typed (the quantity
+            // worked out from it is rounded to two decimals), so Subtotal and Total of one row would disagree.
+            $subtotal = (float) $detail->subtotal + (float) $discount;
             $diskon_global = $detail->diskon_global ?? 0;
             $total_discount = $discount + $diskon_global;
             $total = $detail->subtotal - $diskon_global;
@@ -1508,7 +1510,7 @@ class ReportController extends Controller
 
         $formattedData = $history->map(function ($detail) {
             $txDate = \Carbon\Carbon::parse($detail->tx_date);
-            $subtotal = $detail->price * $detail->quantity;
+            $subtotal = (float) $detail->subtotal + (float) $detail->discount; // stored amount before the discount, as on the sales history
             $total = $detail->subtotal;
             
             $unit = $detail->unit ? $detail->unit : 'pcs';
