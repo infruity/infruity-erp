@@ -1436,7 +1436,9 @@ class ReportController extends Controller
             $qty_formatted = round($detail->quantity, 2) . ' ' . $unit;
 
             $harga_satuan = $detail->price;
-            $penjualan_kotor = $harga_satuan * $detail->quantity;
+            // Before the line discount, from the stored amount: price x quantity misses a total the cashier typed (the quantity
+            // worked out from it is rounded to two decimals; Rp 24.000 at Rp 45.000/kg would read 23.850).
+            $penjualan_kotor = (float) $detail->subtotal + (float) ($detail->discount ?? 0);
             
             // Pendapatan bersih = subtotal (price*qty - diskon item) - diskon global
             $pendapatan_bersih = $detail->subtotal - $diskon_global;
