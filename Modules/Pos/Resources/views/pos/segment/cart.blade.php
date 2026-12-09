@@ -35,6 +35,10 @@
                         <span x-text="item.discount > 0 ? (Number(item.discountPercent) > 0 ? 'Diskon (' + String(Number(item.discountPercent)).replace('.', ',') + '%)' : 'Diskon') : 'Diskon -'"></span>
                         <span x-show="item.discount > 0" x-text="'-Rp ' + item.discount.toLocaleString('id-ID')"></span>
                     </span>
+                    <span class="pos-cart-after" x-show="item.discount > 0">
+                        <span>Setelah diskon</span>
+                        <strong x-text="'Rp ' + (() => { const t = item.total_input; const net = typeof t === 'number' ? t : (parseFloat(String(t ?? '').replace(/[^\d]/g, '')) || 0); return net ? net : Math.max(0, item.price * item.qty - Number(item.discount || 0)); })().toLocaleString('id-ID')"></strong>
+                    </span>
                 </div>
             </div>
         </template>

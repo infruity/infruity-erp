@@ -512,10 +512,51 @@
                     }
                     // Saved quantities win over the recipe defaults.
                     const saved = item.data || {};
-                    (saved.products || []).forEach((pid, i) => {
-                        const $row = $("select[name='receipt_product_id[]']").filter(function () { return String($(this).data('selected-id')) === String(pid); }).closest('.receipt-row');
-                        const $qty = $row.find("input[name='receipt_qty[]']");
-                        if ($qty.length && saved.productsQty && saved.productsQty[i] !== undefined) $qty.val(saved.productsQty[i]);
+                    // Match each saved ingredient to a recipe line by id first (the order of a reloaded draft may differ); what is left over
+                    // takes the remaining lines in order and is a swapped ingredient, brought back as saved instead of the default recipe.
+                    const lines = $('#receiptContainer .pos-ref-jus-line').toArray().map(el => $(el));
+                    const taken = new Set();
+                    const savedIds = saved.products || [];
+                    const lineFor = {};
+                    savedIds.forEach((pid, i) => {
+                        const j = lines.findIndex((l, idx) => !taken.has(idx) && String(l.attr('data-orig-id')) === String(pid));
+                        if (j > -1) { taken.add(j); lineFor[i] = {$line: lines[j], swapped: false}; }
+                    });
+                    savedIds.forEach((pid, i) => {
+                        if (lineFor[i]) return;
+                        const j = lines.findIndex((l, idx) => !taken.has(idx));
+                        if (j > -1) { taken.add(j); lineFor[i] = {$line: lines[j], swapped: true}; }
+                    });
+                    savedIds.forEach((pid, i) => {
+                        const hit = lineFor[i];
+                        if (!hit) return;
+                        const $line = hit.$line;
+                        const $qty = $line.find("input[name='receipt_qty[]']");
+                        // The saved quantity first, so the cost is worked out from it.
+                        if (saved.productsQty && saved.productsQty[i] !== undefined) $qty.val(saved.productsQty[i]).trigger('input');
+                        if (!hit.swapped) return;
+                        const name = (saved.productsText || [])[i] || 'Bahan';
+                        const $sel = $line.find("select[name='receipt_product_id[]']");
+                        const option = new Option(name, pid, true, true);
+                        $(option).attr('data-original-stock', (saved.productsOriginalStock || [])[i] ?? 0);
+                        $sel.empty().append(option).trigger('change');
+                        window.productStockMap = window.productStockMap || {};
+                        window.productStockMap[pid] = pid;
+                        $line.addClass('is-swapped');
+                        let unit = (saved.productsUnit || [])[i] || '';
+                        let cost = Number((saved.productsCost || [])[i]) || 0;
+                        this.paintJusLine($line, name, unit, cost);
+                        if (!unit || !cost) {
+                            // A draft loaded from the server does not carry the unit and price of a swapped ingredient: look them up.
+                            fetch('/ajax/listProduct?limit=20&branch=' + encodeURIComponent($('#branch_id').val() || '') + '&term=' + encodeURIComponent(name), {headers: {Accept: 'application/json'}})
+                                .then(r => r.json())
+                                .then(rows => {
+                                    const found = (rows || []).find(r => String(r.id) === String(pid));
+                                    if (!found) return;
+                                    this.paintJusLine($line, name, (found.unit && (found.unit.abbreviation || found.unit.name)) || unit, Math.round(Number(found.hpp || found.price || 0)));
+                                })
+                                .catch(() => {});
+                        }
                     });
                     const total = (item.total_input !== undefined && item.total_input !== null) ? Number(item.total_input) : (item.qty * item.price);
                     this.addProduct.qty = item.qty;
@@ -3161,6 +3202,8 @@
                         
                         this.addProduct.id = data.id;
                         this.addProduct.name = data.text;
+                        this.addProduct.stock_available = stock;
+                        this.addProduct.original_stock = data.original_stock ?? stock;
                         this.addProduct.unit = data.unit.abbreviation;
                         this.addProduct.price = data.price;
                         this.addProduct.hpp = data.hpp ?? 0;
@@ -3185,7 +3228,99 @@
                 }, 0);
             },
 
+            // Popup (with overlay) to swap one ingredient of the juice recipe for this sale only.
+            openJusSwapSheet($row) {
+                const app = this;
+                const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+                document.querySelectorAll('.pos-swap').forEach(n => n.remove());
+                const root = document.createElement('div');
+                root.className = 'pos-swap';
+                root.innerHTML = `
+                    <div class="pos-swap__card" role="dialog" aria-modal="true" aria-label="Ganti bahan">
+                        <header class="pos-swap__head">
+                            <div><h3>Ganti ${esc($row.find('.pos-ref-jus-line__top strong').text())}</h3><p>Hanya untuk transaksi ini, resep tidak berubah</p></div>
+                            <button type="button" class="pos-swap__close" aria-label="Tutup"><i class="ph-bold ph-x"></i></button>
+                        </header>
+                        <div class="pos-swap__search"><input type="search" placeholder="Cari bahan pengganti..." autocomplete="off"></div>
+                        <ul class="pos-swap__list"></ul>
+                        <p class="pos-swap__empty" hidden>Produk tidak ditemukan</p>
+                    </div>`;
+                document.body.appendChild(root);
+                const close = () => { root.remove(); document.removeEventListener('keydown', onKey, true); };
+                const onKey = e => { if (e.key === 'Escape') { e.stopPropagation(); close(); } };
+                document.addEventListener('keydown', onKey, true);
+                root.addEventListener('pointerdown', e => { if (e.target === root) close(); });
+                root.querySelector('.pos-swap__close').addEventListener('click', close);
+                const list = root.querySelector('.pos-swap__list'), empty = root.querySelector('.pos-swap__empty'), input = root.querySelector('input');
+                let timer = null, seq = 0;
+                const load = async term => {
+                    const mine = ++seq;
+                    let rows = [];
+                    try {
+                        const url = '/ajax/listProduct?limit=20&branch=' + encodeURIComponent($('#branch_id').val() || '') + '&term=' + encodeURIComponent(term || '');
+                        rows = await fetch(url, {headers: {Accept: 'application/json'}}).then(r => r.json());
+                    } catch (e) { rows = []; }
+                    if (mine !== seq || !root.isConnected) return;
+                    list.innerHTML = '';
+                    const stockOf = item => (item.get_stock?.stock_available ?? 0) - (typeof app.calculateUsedStock === 'function' ? app.calculateUsedStock(item.id) : 0);
+                    rows = rows.slice().sort((a, b) => (stockOf(b) > 0) - (stockOf(a) > 0));
+                    rows = rows.filter(item => (item.get_stock?.stock_available ?? 0) <= 900000000); // a service is not an ingredient
+                    rows.forEach(item => {
+                        const used = typeof app.calculateUsedStock === 'function' ? app.calculateUsedStock(item.id) : 0;
+                        const stock = (item.get_stock?.stock_available ?? 0) - used;
+                        const unit = (item.unit && (item.unit.abbreviation || item.unit.name)) || '';
+                        const li = document.createElement('li');
+                        li.className = 'pos-swap__item' + (stock <= 0 ? ' is-disabled' : '');
+                        li.innerHTML = `<span><strong>${esc(item.name)}</strong><small>Rp ${Number(item.hpp || item.price || 0).toLocaleString('id-ID')}${unit ? ' / ' + esc(unit) : ''}</small></span><em>${stock <= 0 ? 'Stok habis' : (Math.round(stock * 100) / 100).toString().replace('.', ',') + (unit ? ' ' + esc(unit) : '')}</em>`;
+                        if (stock > 0) li.addEventListener('click', () => {
+                            const data = {id: item.id, text: item.name, unit: item.unit, price: item.price, hpp: item.hpp, receipt: item.product_receipt, stock_available: stock, original_stock: item.get_stock?.stock_available ?? 0, parent_id: item.parent_product ? item.parent_product.parent_id : item.id};
+                            const $sel = $row.find("select[name='receipt_product_id[]']");
+                            const inst = $sel.data('select2');
+                            if (inst) inst.trigger('select', {data});
+                            close();
+                        });
+                        list.appendChild(li);
+                    });
+                    empty.hidden = rows.length > 0;
+                };
+                input.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(() => load(input.value.trim()), 250); });
+                load('');
+                setTimeout(() => input.focus(), 50);
+            },
+
+            paintJusLine($row, name, unit, cost) {
+                $row.attr('data-cost', cost);
+                const qty = parseFloat($row.find("input[name='receipt_qty[]']").val()) || 0;
+                $row.find('.pos-ref-jus-line__top strong').text(name);
+                $row.find('.pos-ref-jus-line__top small > span:first-child').text('Rp ' + Number(cost).toLocaleString('id-ID') + ' /');
+                $row.find('.pos-ref-line-unit').text(unit);
+                $row.find('.pos-ref-jus-line__costval').val(Math.round(cost * qty).toLocaleString('id-ID'));
+            },
+
+            applyJusSwap($row, data) {
+                if (!$row.length || !$row.data('orig-id')) return;
+                const unit = (data.unit && (data.unit.abbreviation || data.unit.name)) || '';
+                const cost = Math.round(Number(data.hpp || data.price || 0));
+                window.productStockMap = window.productStockMap || {};
+                window.productStockMap[data.id] = data.parent_id || data.id;
+                this.paintJusLine($row, data.text, unit, cost);
+                const isSame = String(data.id) === String($row.attr('data-orig-id'));
+                $row.toggleClass('is-swapped', !isSame);
+            },
+
+            resetJusSwap($row) {
+                if (!$row.length) return;
+                const id = $row.attr('data-orig-id'), name = $row.attr('data-orig-name');
+                const $sel = $row.find("select[name='receipt_product_id[]']");
+                const option = new Option(name, id, true, true);
+                $(option).attr('data-original-stock', $row.attr('data-orig-stock'));
+                $sel.empty().append(option).trigger('change');
+                this.paintJusLine($row, name, $row.attr('data-orig-unit'), Number($row.attr('data-orig-cost')));
+                $row.removeClass('is-swapped');
+            },
+
             loadReceipt(data) {
+                const app = this;
                 console.log('receipt', data);
 
                 const container = $('#receiptContainer');
@@ -3204,13 +3339,13 @@
                         window.productStockMap = window.productStockMap || {};
                         window.productStockMap[ing.id] = ing.parent_product ? ing.parent_product.parent_id : ing.id;
                         container.append(`
-                        <div class="pos-ref-jus-line receipt-row">
+                        <div class="pos-ref-jus-line receipt-row" data-jus-swap role="button" tabindex="0" aria-label="Ganti bahan ${esc(ing.name)}" data-orig-id="${ing.id}" data-orig-name="${esc(ing.name)}" data-orig-unit="${esc(unit)}" data-orig-cost="${cost}" data-orig-stock="${originalStock}">
                             <div class="pos-ref-jus-line__top">
                                 <strong>${esc(ing.name)}</strong>
                                 <small><span>Rp ${cost.toLocaleString('id-ID')} /</span><span class="pos-ref-line-unit">${esc(unit)}</span></small>
                             </div>
                             <div class="pos-ref-jus-line__bottom">
-                                <span class="pos-ref-jus-line__cost"><em>Rp</em><span class="pos-ref-jus-line__costval">${Math.round(cost * Number(qty)).toLocaleString('id-ID')}</span></span>
+                                <span class="pos-ref-jus-line__cost"><em>Rp</em><input type="text" inputmode="numeric" autocomplete="off" class="pos-ref-jus-line__costval" value="${Math.round(cost * Number(qty)).toLocaleString('id-ID')}" aria-label="Biaya ${esc(ing.name)}"></span>
                                 <label class="pos-ref-jus-line__qty"><input type="number" step="any" name="receipt_qty[]" value="${esc(qty)}" aria-label="Kuantitas ${esc(ing.name)}"><span class="pos-ref-line-unit">${esc(unit)}</span></label>
                             </div>
                             <select name="receipt_product_id[]" class="receipt-select" hidden data-selected-id="${ing.id}" data-selected-text="${esc(ing.name)}" data-original-stock="${originalStock}"></select>
@@ -3255,6 +3390,28 @@
                 }
 
                 $('#pos-jus-count').text(container.find('.receipt-row').length && referenceRows && data && data.length ? '(' + data.length + ' Komponen)' : '');
+
+                // Ganti bahan untuk transaksi ini saja; resep di master tidak berubah.
+                container.off('click.jusSwap keydown.jusSwap').on('click.jusSwap', '[data-jus-swap]', e => {
+                    if ($(e.target).closest('.pos-ref-jus-line__qty, .pos-ref-jus-line__costval').length) return; // quantity and cost stay editable
+                    this.openJusSwapSheet($(e.currentTarget));
+                }).on('input.jusSwap', "input[name='receipt_qty[]']", e => {
+                    // Quantity drives the cost: cost = unit price x quantity.
+                    const $line = $(e.currentTarget).closest('.pos-ref-jus-line');
+                    const unit = Number($line.attr('data-cost') ?? $line.attr('data-orig-cost')) || 0;
+                    const qty = parseFloat(String(e.currentTarget.value).replace(',', '.')) || 0;
+                    $line.find('.pos-ref-jus-line__costval').val(Math.round(unit * qty).toLocaleString('id-ID'));
+                }).on('input.jusSwap', '.pos-ref-jus-line__costval', e => {
+                    // The cost drives the quantity: quantity = cost / unit price.
+                    const $line = $(e.currentTarget).closest('.pos-ref-jus-line');
+                    const unit = Number($line.attr('data-cost') ?? $line.attr('data-orig-cost')) || 0;
+                    const digits = parseInt(String(e.currentTarget.value).replace(/\D/g, ''), 10) || 0;
+                    e.currentTarget.value = digits ? digits.toLocaleString('id-ID') : '';
+                    if (unit > 0) $line.find("input[name='receipt_qty[]']").val(String(Math.round(digits / unit * 10000) / 10000));
+                }).on('keydown.jusSwap', '[data-jus-swap]', e => {
+                    if (e.target !== e.currentTarget) return;
+                    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); this.openJusSwapSheet($(e.currentTarget)); }
+                });
 
                 // aktifkan select2 di semua select yang baru dibuat
                 container.find('.receipt-select').each(function() {
@@ -3331,9 +3488,11 @@
                                 title: 'Stok tidak mencukupi',
                                 text: 'Produk ' + data.text + ' tidak memiliki stok yang cukup.',
                             });
-                            $(e.target).val(null).trigger('change');
+                            const $line = $(e.target).closest('.receipt-row');
+                            if ($line.attr('data-orig-id')) app.resetJusSwap($line); else $(e.target).val(null).trigger('change');
                             return;
                         }
+                        app.applyJusSwap($(e.target).closest('.receipt-row'), data);
                     });
 
                     // set value awal dari item receipt
@@ -3391,19 +3550,29 @@
                         })
                         .get();
 
+                    // Unit and cost per ingredient line, so a swapped ingredient comes back as it was when the item is edited.
+                    const jusLines = $('#receiptContainer .pos-ref-jus-line');
+                    let receiptProductsUnit = jusLines.map(function() { return $(this).find('.pos-ref-line-unit').first().text(); }).get();
+                    let receiptProductsCost = jusLines.map(function() { return Number($(this).attr('data-cost') ?? $(this).attr('data-orig-cost')) || 0; }).get();
+
                     let discount = parseFloat(this.addProduct.discount) || 0;
                     let rawTotal = this.addProduct.formattedAddTotalInput || '';
                     let total_input = parseFloat(rawTotal.toString().replace(/[^\d]/g, '')) || 0;
                     
-                    // Cek stok bahan — baca langsung dari DOM, bukan select2 data
+                    // Cek stok bahan — baca langsung dari DOM, bukan select2 data.
+                    // The finished juice in stock is used first (as the server does); the ingredients only cover the rest, and a line
+                    // that repeats an ingredient (two swaps to the same one) is added up before it is compared with the stock.
                     let stockErrors = [];
+                    const finishedJus = Math.max(0, parseFloat(this.addProduct.stock_available) || 0);
+                    const jusQtyNow = parseFloat(this.addProduct.qty) || 1;
+                    const productionQty = Math.max(0, jusQtyNow - finishedJus);
+                    const editingItem = this.addEditRef && this.addEditRef.type === 'jus' ? this.cart.find(i => i.id === this.addEditRef.key) : null;
+                    const needByProduct = {};
                     $("select[name='receipt_product_id[]']").each((index, el) => {
                         const productId = $(el).val();
                         if (!productId) return; // skip jika belum dipilih
 
                         const selectedOption = $(el).find('option:selected');
-                        const productName = selectedOption.text().trim() || `Bahan #${index + 1}`;
-                        
                         let select2Data = $(el).select2('data');
                         let originalStock = 0;
                         if (select2Data && select2Data.length > 0 && select2Data[0].original_stock !== undefined) {
@@ -3411,18 +3580,21 @@
                         } else {
                             originalStock = parseFloat(selectedOption.attr('data-original-stock')) || parseFloat($(el).attr('data-original-stock')) || 0;
                         }
-
-                        const qtyNeed = parseFloat($("input[name='receipt_qty[]']").eq(index).val()) || 0;
-                        const totalQtyNeed = qtyNeed * (parseFloat(this.addProduct.qty) || 1);
+                        const entry = needByProduct[productId] = needByProduct[productId] || {name: selectedOption.text().trim() || `Bahan #${index + 1}`, originalStock, need: 0};
+                        entry.need += (parseFloat($("input[name='receipt_qty[]']").eq(index).val()) || 0) * productionQty;
+                    });
+                    Object.keys(needByProduct).forEach(productId => {
+                        const entry = needByProduct[productId];
+                        if (entry.need <= 0) return;
                         let totalUsed = this.calculateUsedStock(productId);
-                        const editingItem = this.addEditRef && this.addEditRef.type === 'jus' ? this.cart.find(i => i.id === this.addEditRef.key) : null;
                         if (editingItem && editingItem.data && editingItem.data.products) {
-                            const oldIdx = editingItem.data.products.findIndex(p => p == productId);
-                            if (oldIdx !== -1) totalUsed -= (parseFloat(editingItem.data.productsQty[oldIdx]) || 0) * (parseFloat(editingItem.qty) || 0);
+                            // The item being edited gives back what it used before (every line of it that used this ingredient).
+                            editingItem.data.products.forEach((p, i) => {
+                                if (p == productId) totalUsed -= (parseFloat(editingItem.data.productsQty[i]) || 0) * (parseFloat(editingItem.qty) || 0);
+                            });
                         }
-
-                        if ((totalUsed + totalQtyNeed) > originalStock) {
-                            stockErrors.push(`- ${productName} (Dibutuhkan: ${totalQtyNeed}, Sisa stok: ${Math.round((originalStock - totalUsed) * 100) / 100})`);
+                        if ((totalUsed + entry.need) > entry.originalStock) {
+                            stockErrors.push(`- ${entry.name} (Dibutuhkan: ${Math.round(entry.need * 100) / 100}, Sisa stok: ${Math.round((entry.originalStock - totalUsed) * 100) / 100})`);
                         }
                     });
 
@@ -3451,7 +3623,9 @@
                                     products: receiptProducts,
                                     productsQty: receiptProductsQty,
                                     productsText: receiptProductsText,
-                                    productsOriginalStock: receiptProductsOriginalStock
+                                    productsOriginalStock: receiptProductsOriginalStock,
+                                    productsUnit: receiptProductsUnit,
+                                    productsCost: receiptProductsCost
                                 },
                             });
                             const jusEdit = this.jus.findIndex(i => i.id === this.addEditRef.key);
@@ -3488,7 +3662,9 @@
                             products: receiptProducts,
                             productsQty: receiptProductsQty,
                             productsText: receiptProductsText,
-                            productsOriginalStock: receiptProductsOriginalStock
+                            productsOriginalStock: receiptProductsOriginalStock,
+                            productsUnit: receiptProductsUnit,
+                            productsCost: receiptProductsCost
                         },
                         typeProduct: 'jus',
                     });

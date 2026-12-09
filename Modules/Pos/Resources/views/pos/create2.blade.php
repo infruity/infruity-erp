@@ -91,7 +91,7 @@
     <link rel="stylesheet" href="{{ asset('assets/css/pos-form.css') }}?v={{ filemtime(public_path('assets/css/pos-form.css')) }}">
     <!--begin::Aside column-->
     <div class="w-100 flex-lg-row-auto" x-data="posApp()" x-init="init()">
-        <div class="pos-form pos-form--reference">
+        <div class="pos-form pos-form--reference pos-form--kasir">
             <section class="pos-card pos-card--fields" aria-label="Cabang dan pelanggan">
                 <div class="pos-field">
                     <label class="pos-field__label" for="branch_id">Cabang <span class="pos-field__req" aria-hidden="true">*</span></label>

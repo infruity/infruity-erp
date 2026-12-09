@@ -103,6 +103,8 @@
 .pos-form--reference .pos-cart-bottom { justify-content:space-between; color:#9ca3af; font-size:12px; }
 .pos-cart-discount { display:flex; justify-content:space-between; gap:12px; color:#9ca3af; font-size:12px; }
 .pos-cart-discount.has-discount { color:#9ca3af; font-weight:400; }
+.pos-cart-after { display:flex; justify-content:space-between; gap:12px; color:#9ca3af; font-size:12px; }
+.pos-cart-after strong { color:inherit; font-weight:400; }
 
 .pos-ref-footer { margin-top:auto; padding:0 16px calc(14px + env(safe-area-inset-bottom)); border-top:1px solid #eef0f3; border-radius:0; background:#fff; box-shadow:0 -8px 24px rgba(15,23,42,.06); }
 .pos-ref-root { display:contents; }
@@ -576,6 +578,8 @@ body:has(.pos-form--reference) .select2-search--dropdown input[aria-controls="se
 .pos-ref-jus-line__qty input:focus { border-bottom-color:#10b981; color:#065f46; }
 .pos-ref-jus-line__qty span { margin-left:4px; color:#9ca3af; font-size:11px; font-weight:500; }
 .pos-ref-jus-line .select2 { display:none !important; }
+.pos-ref-jus-line__top { position:relative; }
+[data-jus-swap] { cursor:pointer; }
 .pos-ref-jus-line__qty input { -moz-appearance:textfield; appearance:textfield; box-shadow:none; }
 .pos-ref-jus-line__qty input::-webkit-outer-spin-button, .pos-ref-jus-line__qty input::-webkit-inner-spin-button { margin:0; -webkit-appearance:none; }
 /* Inline quantity / price editors (Jus recipe, Parcel composition): only the dashed underline marks focus, no outline box. */
@@ -622,7 +626,8 @@ body:has(.pos-form--reference) .select2-search--dropdown input[aria-controls="se
   .pos-switch { width:44px; height:24px; }
   .pos-switch span { top:2px; left:2px; }
   .pos-switch.is-on span { transform:translateX(20px); }
-  .pos-pay-composition { display:flex; flex:1 1 auto; flex-direction:column; min-height:200px; border-color:rgba(229,231,235,.9); border-radius:12px; }
+  /* Fixed height: header 37 + five payment rows of 51 + total 55 + borders; more rows scroll inside. */
+  .pos-pay-composition { display:flex; flex:none; flex-direction:column; height:349px; box-sizing:border-box; min-height:0; border-color:rgba(229,231,235,.9); border-radius:12px; }
   .pos-pay-composition h3 { margin:0; border-bottom:1px solid #f3f4f6; background:rgba(249,250,251,.8); padding:10px 14px; color:#1f2937; font-size:12px; font-weight:700; line-height:16px; }
   .pos-pay-total { margin-top:auto; border-top-color:#f3f4f6; background:rgba(249,250,251,.8); padding:10px 14px; gap:2px 12px; }
   .pos-pay-total > span { color:#6b7280; font-size:12px; font-weight:700; letter-spacing:.05em; line-height:16px; }
@@ -709,7 +714,7 @@ body:has(.pos-form--reference) .select2-search--dropdown input[aria-controls="se
 .pos-pay-schedule[hidden] { display:none; }
 .pos-pay-schedule__hint { margin:6px 0 0; color:#e11d48; font-size:11px; }
 .pos-pay-schedule__fields { display:grid; grid-template-columns:minmax(0,5fr) minmax(0,3fr); gap:8px; }
-.pos-pay-schedule__field { display:flex; min-width:0; height:44px; box-sizing:border-box; align-items:center; justify-content:space-between; gap:6px; border:1px solid #e5e7eb; border-radius:12px; background:#f9fafb; padding:0 10px; color:#111827; font-size:12px; font-weight:600; }
+.pos-pay-schedule__field { display:flex; min-width:0; height:44px; box-sizing:border-box; align-items:center; justify-content:space-between; gap:6px; border:1px solid #e5e7eb; border-radius:12px; background:#fff; padding:0 10px; color:#111827; font-size:12px; font-weight:600; }
 .pos-pay-schedule__field > span { display:flex; min-width:0; align-items:center; gap:6px; white-space:nowrap; }
 .pos-pay-schedule__field i { flex:none; color:#9ca3af; font-size:16px; }
 .pos-pay-schedule__field.is-empty > span { color:#9ca3af; }
@@ -879,40 +884,40 @@ body.erp-ui:has(.pos-form, .pos-add-page, .pos-card--pay) :is(.pos-ref-parcel-li
 .pos-form--reference .pos-card--fields .pos-branch .erp-picker__trigger > i { display:block; }
 .pos-form--reference .pos-branch .pos-branch__note:disabled { color:#d1d5db; cursor:not-allowed; opacity:1; }
 
-/* Kasir form: Diskon Nota, Ongkos Kirim and the totals sit on the page; the footer keeps total and actions. */
-.pos-form--reference > .pos-card--summary { flex:none; padding:14px; }
-.pos-card--summary .pos-ref-summary { border:0; border-radius:0; background:transparent; padding:0; }
+/* Pembayaran: Diskon Nota, Ongkos Kirim and the totals sit on the page between delivery and payment. */
+.pos-form--reference > .pos-card--pay-summary { flex:none; padding:14px; }
+.pos-card--pay-summary .pos-ref-summary { border:0; border-radius:0; background:transparent; padding:0; }
 .pos-ref-root--flat .pos-ref-total { padding-top:16px; }
 @media (max-width:767.98px) {
   .pos-form--reference > .pos-ref-root--flat { height:auto; }
   .pos-form--reference > .pos-ref-root--flat > .pos-ref-footer { position:static; }
 }
-.pos-form--reference:has(> .pos-card--summary) .pos-card--list .pos-cart-empty { min-height:120px; }
-.pos-form--reference:has(> .pos-card--summary) .pos-card--list .pos-card__body--list { min-height:0; }
+.pos-form--reference.pos-form--kasir .pos-card--list .pos-cart-empty { min-height:120px; }
+.pos-form--reference.pos-form--kasir .pos-card--list .pos-card__body--list { min-height:0; }
 /* Same spacing above, between and below the three cards. */
-.pos-form--reference:has(> .pos-card--summary) > .pos-card { margin-block:0; }
+.pos-form--reference.pos-form--kasir > .pos-card { margin-block:0; }
 
 /* Kasir form (merged card): Cabang/Pelanggan, Daftar Belanja and the summary read as one card. */
-.pos-form--reference:has(> .pos-card--summary) { row-gap:0; }
-.pos-form--reference:has(> .pos-card--summary) > .pos-card { border-radius:0; box-shadow:none; border:solid rgba(229,231,235,.9); border-width:0 1px; }
-.pos-form--reference:has(> .pos-card--summary) > .pos-card--fields { border-radius:16px 16px 0 0; border-top-width:1px; }
-.pos-form--reference:has(> .pos-card--summary) > .pos-card--list { border-top:1px solid #e5e7eb; }
-.pos-form--reference:has(> .pos-card--summary) > .pos-card--summary { border-top:1px solid #e5e7eb; border-bottom-width:1px; border-radius:0 0 16px 16px; }
-.pos-form--reference:has(> .pos-card--summary) > .pos-ref-root { margin-top:16px; }
+.pos-form--reference.pos-form--kasir { row-gap:0; }
+.pos-form--reference.pos-form--kasir > .pos-card { border-radius:0; box-shadow:none; border:solid rgba(229,231,235,.9); border-width:0 1px; }
+.pos-form--reference.pos-form--kasir > .pos-card--fields { border-radius:16px 16px 0 0; border-top-width:1px; }
+.pos-form--reference.pos-form--kasir > .pos-card--list { border-top:1px solid #e5e7eb; border-bottom-width:1px; border-radius:0 0 16px 16px; }
+.pos-form--reference.pos-form--kasir > .pos-ref-root { margin-top:16px; }
 /* The merged card keeps the same 16px gap on all four sides (header, edges, footer). */
 @media (max-width:767.98px) {
-  .pos-form--reference:has(> .pos-card--summary) { padding-top:16px; }
-  .pos-form--reference:has(> .pos-card--summary) > .pos-ref-root { margin-top:16px; }
+  .pos-form--reference.pos-form--kasir { padding-top:16px; }
+  .pos-form--reference.pos-form--kasir > .pos-ref-root { margin-top:16px; }
 }
 
-/* Phone: the page keeps one screen height; a long shopping list scrolls inside Daftar Belanja. */
-@media (max-width:767.98px) {
-  .pos-form--reference:has(> .pos-card--summary) { height:calc(100dvh - 61px); min-height:0; overflow-y:auto; }
-  .pos-form--reference:has(> .pos-card--summary) > .pos-card, .pos-form--reference:has(> .pos-card--summary) > .pos-ref-root { flex-shrink:0; }
-  .pos-form--reference:has(> .pos-card--summary) > .pos-card--list { flex:1 1 0; min-height:170px; margin-bottom:0; }
-  .pos-form--reference:has(> .pos-card--summary) > .pos-card--list > .pos-card__head { flex:none; }
-  .pos-form--reference:has(> .pos-card--summary) > .pos-card--list > .pos-card__body--list { flex:1 1 0; min-height:0; overflow-y:auto; overscroll-behavior:contain; }
-  .pos-form--reference:has(> .pos-card--summary) > .pos-card--list .pos-cart { flex:1 0 auto; }
+/* Short phone only (the designed layout needs ~780px of height): the cards scroll together as one page (the footer stays docked) and
+   Daftar Belanja keeps its designed height, a long list scrolling inside it. Taller phones keep the normal layout. */
+@media (max-width:767.98px) and (max-height:780px) {
+  .pos-form--reference.pos-form--kasir { height:calc(100dvh - 61px); min-height:0; overflow-y:auto; }
+  .pos-form--reference.pos-form--kasir > .pos-card, .pos-form--reference.pos-form--kasir > .pos-ref-root { flex-shrink:0; }
+  .pos-form--reference.pos-form--kasir > .pos-card--list { flex:none; margin-bottom:0; }
+  .pos-form--reference.pos-form--kasir > .pos-card--list > .pos-card__head { flex:none; }
+  .pos-form--reference.pos-form--kasir > .pos-card--list > .pos-card__body--list { flex:none; height:268px; min-height:0; overflow-y:auto; overscroll-behavior:contain; }
+  .pos-form--reference.pos-form--kasir > .pos-card--list .pos-cart { flex:1 0 auto; }
 }
 /* Delivery schedule while "Ambil di toko": visible, greyed and not clickable. */
 .pos-pay-schedule.is-locked .pos-pay-schedule__field { background:#f3f4f6; cursor:not-allowed; pointer-events:none; }
@@ -934,9 +939,37 @@ body.erp-ui:has(.pos-form, .pos-add-page, .pos-card--pay) :is(.pos-ref-parcel-li
 /* Pembayaran: pengiriman and pembayaran read as one card split by a line, like Kasir. */
 .pos-form--reference:has(> .pos-card--pay-main) { row-gap:0; }
 .pos-form--reference:has(> .pos-card--pay-main) > .pos-card--pay { margin-block:0; box-shadow:none; border:solid rgba(229,231,235,.9); border-width:1px 1px 0; border-radius:16px 16px 0 0; }
+.pos-form--reference:has(> .pos-card--pay-main) > .pos-card--pay-summary { margin-block:0; box-shadow:none; border:solid rgba(229,231,235,.9); border-width:1px 1px 0; border-radius:0; }
 .pos-form--reference:has(> .pos-card--pay-main) > .pos-card--pay-main { border-top:1px solid #e5e7eb; border-bottom-width:1px; border-radius:0 0 16px 16px; }
 .pos-form--reference > .pos-pay-previous { margin-top:16px; }
 .pos-form--reference:has(> .pos-card--pay-main) > .pos-ref-root { margin-top:16px; }
 @media (max-width:767.98px) {
   .pos-form--reference:has(> .pos-card--pay-main) > .pos-ref-root { margin-top:16px; }
 }
+
+/* Ganti bahan jus: a centred popup with an overlay, on phones too. */
+.pos-swap { position:fixed; inset:0; z-index:2000; display:flex; align-items:center; justify-content:center; padding:16px; box-sizing:border-box; background:rgba(17,24,39,.45); }
+.pos-swap__card { display:flex; flex-direction:column; width:100%; max-width:420px; max-height:calc(100dvh - 32px); border-radius:20px; background:#fff; box-shadow:0 20px 40px rgba(15,23,42,.22); }
+.pos-swap__head { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; padding:18px 20px 12px; }
+.pos-swap__head h3 { margin:0; color:#1f2937; font-size:15px; font-weight:800; }
+.pos-swap__head p { margin:2px 0 0; color:#9ca3af; font-size:12px; }
+.pos-swap__close { display:flex; width:32px; height:32px; flex:none; align-items:center; justify-content:center; border:0; border-radius:50%; background:#f3f4f6; color:#4b5563; }
+.pos-swap__search { padding:0 20px 12px; }
+.pos-swap__search input { width:100%; height:44px; box-sizing:border-box; border:1px solid #e5e7eb; border-radius:12px; background:#f9fafb; padding:0 14px; font-size:13px; outline:0; }
+.pos-swap__search input:focus { border-color:var(--erp-active-border, #2f6f5e); }
+/* Fixed height: exactly five rows (56px each) show, the rest scrolls. */
+.pos-swap__list { flex:none; height:292px; box-sizing:border-box; margin:0; padding:0 8px 12px; overflow-y:auto; list-style:none; overscroll-behavior:contain; }
+.pos-swap__item { display:flex; box-sizing:border-box; height:56px; align-items:center; justify-content:space-between; gap:12px; border-radius:12px; padding:10px 12px; cursor:pointer; }
+.pos-swap__item:hover { background:#f9fafb; }
+.pos-swap__item span { display:flex; min-width:0; flex-direction:column; }
+.pos-swap__item strong { overflow:hidden; color:#1f2937; font-size:13px; font-weight:700; text-overflow:ellipsis; white-space:nowrap; }
+.pos-swap__item small { color:#9ca3af; font-size:11px; }
+.pos-swap__item em { flex:none; color:#047857; font-size:12px; font-style:normal; font-weight:700; }
+.pos-swap__item.is-disabled { cursor:not-allowed; opacity:.55; }
+.pos-swap__item.is-disabled:hover { background:none; }
+.pos-swap__item.is-disabled em { color:#e11d48; }
+.pos-swap__empty { margin:0; padding:24px 20px; color:#9ca3af; font-size:12px; text-align:center; }
+
+/* The cost of a juice ingredient line is typed like the quantity; the two follow each other. */
+input.pos-ref-jus-line__costval { width:72px; border:0; border-bottom:2px dashed #d1d5db; border-radius:0; background:transparent; padding:0; outline:0; box-shadow:none; }
+input.pos-ref-jus-line__costval:focus { border-bottom-color:#10b981; color:#065f46; }
