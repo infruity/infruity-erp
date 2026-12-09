@@ -115,6 +115,23 @@ class PosMoneyDefectsTest extends TestCase
         $this->assertEquals(0, $this->row($pos)->paid);
     }
 
+    /** The payment page sends an emptied amount box as "": the cashier means Rp0, so it is kept as "Belum Bayar". */
+    public function test_a_blank_amount_is_read_as_rp0_and_keeps_the_sale_unpaid(): void
+    {
+        foreach (['', null] as $blank) {
+            $pos = $this->saleOfQty(1);
+
+            $this->postJson('/pos/savePayment', [
+                'idempotency_key' => (string) Str::uuid(), 'date' => date('Y-m-d'), 'transaction_id' => $pos,
+                'payments' => [['payment_id' => $this->cash, 'amount' => $blank]],
+                'total_payment' => 0,
+            ])->assertOk();
+
+            $this->assertSame('debt', $this->row($pos)->status);
+            $this->assertEquals(0, $this->row($pos)->paid);
+        }
+    }
+
     /** Notes left in debt by the old fraction rounding owe less than one rupiah and can now be closed. */
     public function test_a_debt_of_less_than_one_rupiah_can_be_closed(): void
     {

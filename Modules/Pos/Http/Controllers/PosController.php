@@ -358,7 +358,10 @@ class PosController extends Controller
         if (! Schema::hasTable('pos_payment_submissions')) {
             return response()->json(['success' => false, 'message' => 'Pembayaran belum tersedia. Hubungi administrator untuk menyelesaikan pembaruan sistem.'], 503);
         }
-        $request->merge(['idempotency_key' => $request->header('Idempotency-Key', $request->input('idempotency_key'))]);
+        $request->merge([
+            'idempotency_key' => $request->header('Idempotency-Key', $request->input('idempotency_key')),
+            'payments'        => \App\Support\BlankPaymentAmount::asZero($request->input('payments')),
+        ]);
         $data = $request->validate([
             'idempotency_key' => 'required|uuid',
             'date'           => 'required|date',
