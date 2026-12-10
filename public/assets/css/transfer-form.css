@@ -268,7 +268,7 @@ dialog.transfer-alert-modal[open]::backdrop { background:rgba(0,0,0,.5); }
 .transfer-form .transfer-modal-added { margin:0; font-size:12px; line-height:1.6; font-weight:600; color:#0b595b; }
 
 /* Swipe a product line left (below 1280px) to reveal "Hapus". */
-.transfer-form .transfer-cart-swipe { position:relative; overflow:hidden; margin:0 -8px; }
+.transfer-form .transfer-cart-swipe { position:relative; flex-shrink:0; overflow:hidden; margin:0 -8px; }
 .transfer-form .transfer-cart-swipe .transfer-cart-item { position:relative; z-index:1; width:100%; margin:0; border-top:0; padding:4px 10px 12px; touch-action:pan-y; user-select:none; transition:transform .2s ease-out; }
 .transfer-form .transfer-cart-swipe ~ .transfer-cart-swipe .transfer-cart-item { border-top:1px solid #f3f4f6; padding:12px 10px; }
 .transfer-form .transfer-cart-swipe .transfer-cart-item.is-swiped { transform:translateX(-72px); }
