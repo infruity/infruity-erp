@@ -388,3 +388,13 @@ body:has(.production-reference-ingredient-modal.show) .modal-backdrop.show { bac
 .production-ref-back { display:inline-flex; width:100%; min-height:44px; align-items:center; justify-content:center; border-radius:12px; background:#0b595b; color:#fff; font-size:12px; font-weight:700; text-decoration:none; }
 .production-ref-back:hover { background:#08484a; color:#fff; text-decoration:none; }
 .production-create-reference .production-ref.is-view-only .production-ref-readout, .production-create-reference .production-ref.is-view-only .production-ref-readout.is-locked, .production-create-reference .production-ref.is-view-only .production-ref-readout input, .production-create-reference .production-ref.is-view-only input#quantity { background:#fff !important; }
+
+/* HP pendek (< 900px, mis. di bawah 400x900): jangan peras kartu agar muat satu layar. Komposisi tingginya tetap,
+   halaman di-scroll dan kartu lewat di belakang bar bawah. */
+@media (max-width:767px) and (max-height:899px) {
+    .production-create-reference { padding-bottom:calc(96px + env(safe-area-inset-bottom)); }
+    .production-create-reference .production-ref { height:auto; min-height:0; }
+    .production-create-reference .production-ref-card--main { flex:none; }
+    .production-create-reference .production-ref-composition { flex:none; height:255px; }
+    .production-create-reference .production-ref-composition__body { overscroll-behavior:auto; }
+}
