@@ -75,6 +75,26 @@ class TransferStockBehaviorTest extends TestCase
         ]]]);
     }
 
+    public function test_sending_more_than_the_stock_names_each_short_product(): void
+    {
+        $empty = $this->makeProduct('Apel', 10000);
+
+        $this->postJson('/transfer/save-transaction', $this->payload([
+            'items'    => [
+                ['id' => $this->productId, 'price' => 15000, 'qty' => 11, 'discount' => 0, 'total_input' => 165000],
+                ['id' => $empty, 'price' => 10000, 'qty' => 1, 'discount' => 0, 'total_input' => 10000],
+            ],
+            'subtotal' => 175000,
+            'total'    => 175000,
+        ]))->assertStatus(422)
+            ->assertJsonValidationErrors('items')
+            ->assertJsonCount(2, 'shortages')
+            ->assertJsonFragment(['id' => $this->productId, 'requested' => 11, 'available' => 10])
+            ->assertJsonFragment(['id' => $empty, 'requested' => 1, 'available' => 0]);
+
+        $this->assertSame(10.0, $this->stock($this->origin));
+    }
+
     public function test_sending_removes_stock_from_origin_but_destination_waits_for_receipt(): void
     {
         $this->send();

@@ -278,3 +278,10 @@ dialog.transfer-alert-modal[open]::backdrop { background:rgba(0,0,0,.5); }
 .transfer-form .transfer-cart-swipe .transfer-cart-item { border-radius:0; }
 .transfer-form .transfer-cart-swipe__delete { visibility:hidden; transition:visibility 0s linear .2s; }
 .transfer-form .transfer-cart-swipe:has(.is-swiped) .transfer-cart-swipe__delete { visibility:visible; transition-delay:0s; }
+
+/* Stock popup (sending): three short products show (60px each, 8px apart), the rest scroll. */
+.transfer-shortage-list { list-style:none; margin:-8px 0 20px; padding:0; max-height:min(196px, 40dvh); overflow-y:auto; text-align:left; }
+.transfer-shortage-list li { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:2px 12px; padding:10px 12px; border:1px solid #f3f4f6; border-radius:12px; font-size:12px; line-height:18px; }
+.transfer-shortage-list li + li { margin-top:8px; }
+.transfer-shortage-list strong { color:#111827; overflow-wrap:anywhere; }
+.transfer-shortage-list small { grid-column:1 / -1; color:#6b7280; }
