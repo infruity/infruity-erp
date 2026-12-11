@@ -8,7 +8,7 @@
             transactionId: transaction.id || null, invoiceNumber: transaction.invoice_number || config.invoiceNumber || '',
             status: transaction.status || 'temp', receiving: !!config.receiving, readOnly: !!config.readOnly, canReceive: !!config.canReceive,
             branchOpen: false, destinationOpen: false, cart: [], products: [], productSearch: '', productsError: '', loadingProducts: false, productRequest: 0,
-            editingId: null, modalItem: {}, qtyInput: '', modalError: '', modalNote: '', saveError: '', swipedLine: null, swipeStart: null, swipedAt: 0, saving: false, savingStatus: '', dirty: false, navigationAllowed: false,
+            editingId: null, modalItem: {}, qtyInput: '', modalError: '', modalNote: '', saveError: '', swipedLine: null, swipeStart: null, swipedAt: 0, shortages: [], saving: false, savingStatus: '', dirty: false, navigationAllowed: false,
             init() {
                 this.cart = (config.details || []).map(detail => {
                     const history = [...(detail.corrections || [])].sort((a,b) => Number(b.id) - Number(a.id));
@@ -162,7 +162,11 @@
             async request(url, payload) {
                 const response = await fetch(url, {method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json','X-CSRF-TOKEN':config.csrf},body:JSON.stringify(payload)});
                 const result = await response.json().catch(() => ({message: [401,419].includes(response.status) ? 'Sesi berakhir. Masuk kembali lalu muat ulang halaman.' : 'Transaksi gagal disimpan. Periksa koneksi dan coba lagi.'}));
-                if (!response.ok || result.success !== true) throw new Error(result.errors ? Object.values(result.errors).flat().join(' ') : result.message || 'Transaksi gagal disimpan.');
+                if (!response.ok || result.success !== true) {
+                    const error = new Error(result.errors ? Object.values(result.errors).flat().join(' ') : result.message || 'Transaksi gagal disimpan.');
+                    error.shortages = result.shortages || [];
+                    throw error;
+                }
                 return result;
             },
             async save(status) {
@@ -174,7 +178,12 @@
                         type:'transfer-pengirim',status,subtotal:this.total,total:this.total,discount:0,ongkir:0,discount_ongkir:0,
                         items:this.cart.map(item => ({id:item.id,qty:item.qty,price:item.price,discount:item.discount || 0,total_input:this.round(item.qty * item.price - (item.discount || 0))}))});
                     this.dirty = false; this.navigationAllowed = true; window.location.assign(config.indexUrl);
-                } catch(error) { this.saveError = error.message || 'Transfer gagal disimpan.'; this.$refs.confirmModal?.close(); }
+                } catch(error) {
+                    this.saveError = error.message || 'Transfer gagal disimpan.'; this.$refs.confirmModal?.close();
+                    // Short stock opens a popup that names each product.
+                    this.shortages = error.shortages || [];
+                    if (this.shortages.length) this.$refs.stockModal?.showModal();
+                }
                 finally { this.saving = false; this.savingStatus = ''; }
             },
             // "Simpan" while receiving: keeps the quantities and notes entered so far; the transfer stays pending.

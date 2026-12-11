@@ -94,6 +94,23 @@
                 <div class="modal-footer"><button type="button" class="transfer-action" @click="$refs.confirmModal.close()" :disabled="saving" x-text="receiving ? 'Periksa Lagi' : 'Batal'"></button><button type="button" class="transfer-action transfer-action-primary" @click="receiving ? receive() : save('pending')" :disabled="saving"><span x-text="saving ? 'Menyimpan...' : (receiving ? (hasShortage ? 'Tetap Terima' : 'Diterima') : 'Kirim Stok')"></span></button></div>
             </div>
         </dialog>
+        @if (!$readOnly && !$receiving)
+        <dialog class="transfer-modal transfer-alert-modal" x-ref="stockModal" aria-labelledby="transfer-stock-title" @click="if ($event.target === $event.currentTarget) $refs.stockModal.close()">
+            <div class="transfer-alert-card">
+                <span class="transfer-alert-icon"><i class="ph-bold ph-warning-circle" aria-hidden="true"></i></span>
+                <h2 id="transfer-stock-title">Stok Tidak Mencukupi</h2>
+                <p x-text="shortages.length + ' produk melebihi stok cabang asal. Kurangi jumlah atau hapus dari daftar.'"></p>
+                <ul class="transfer-shortage-list">
+                    <template x-for="short in shortages" :key="short.id">
+                        <li><strong x-text="short.name"></strong><span class="transfer-shortage" x-text="short.available > 0 ? 'Stok ' + number(short.available) + ' ' + short.unit : 'Stok habis'"></span><small x-text="'Dikirim : ' + number(short.requested) + ' ' + short.unit"></small></li>
+                    </template>
+                </ul>
+                <div class="transfer-alert-actions">
+                    <button type="button" class="transfer-action transfer-action-primary" @click="$refs.stockModal.close()">Periksa Lagi</button>
+                </div>
+            </div>
+        </dialog>
+        @endif
         @if ($receiving)
         {{-- Shortage alert, as in the reference: a compact centred card; without a shortage the receipt is confirmed straight away. --}}
         <dialog class="transfer-modal transfer-alert-modal" x-ref="shortageModal" aria-labelledby="transfer-shortage-title" @cancel="if (saving) $event.preventDefault()" @click="if ($event.target === $event.currentTarget && !saving) $refs.shortageModal.close()">

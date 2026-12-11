@@ -367,11 +367,10 @@ class TransferController extends Controller
                         }
                     }
                 }
-                foreach ($sortedItems as $item) {
-                    $available = $stock[(int) $item['id']] ?? 0.0;
-                    if ($available < (float) $item['qty']) {
-                        throw \Illuminate\Validation\ValidationException::withMessages(['items' => 'Kuantitas pengiriman melebihi stok cabang asal.']);
-                    }
+                // Every short item is collected, so the screen can name them all at once.
+                $short = $sortedItems->filter(fn ($item) => ($stock[(int) $item['id']] ?? 0.0) < (float) $item['qty']);
+                if ($short->isNotEmpty()) {
+                    throw $this->stockShortage($short, $stock);
                 }
             }
             if ($pos) {
@@ -472,6 +471,28 @@ class TransferController extends Controller
             StockLock::release();
             \App\Support\DocumentNumber::unlock('transfer');
         }
+    }
+
+    /** The usual "items" validation error, plus the list of short products for the popup. */
+    private function stockShortage($short, $stock): \Illuminate\Validation\ValidationException
+    {
+        $products = \Modules\Master\Entities\Product::with('unit')->whereIn('id', $short->pluck('id'))->get()->keyBy('id');
+        $message = 'Kuantitas pengiriman melebihi stok cabang asal.';
+        $exception = \Illuminate\Validation\ValidationException::withMessages(['items' => $message]);
+        $exception->response = response()->json([
+            'success'   => false,
+            'message'   => $message,
+            'errors'    => ['items' => [$message]],
+            'shortages' => $short->map(fn ($item) => [
+                'id'        => (int) $item['id'],
+                'name'      => $products[(int) $item['id']]->name ?? 'Produk dihapus',
+                'unit'      => $products[(int) $item['id']]->unit->abbreviation ?? '',
+                'requested' => (float) $item['qty'],
+                'available' => max(0, round((float) ($stock[(int) $item['id']] ?? 0), 2)),
+            ])->values(),
+        ], 422);
+
+        return $exception;
     }
 
     public function saveCorrection(Request $request)
