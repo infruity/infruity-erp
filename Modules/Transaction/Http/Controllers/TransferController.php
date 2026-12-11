@@ -285,14 +285,19 @@ class TransferController extends Controller
             throw \Illuminate\Validation\ValidationException::withMessages(['branch_destination_id' => 'Cabang tujuan harus berbeda dari cabang asal.']);
         }
         $calculatedSubtotal = 0;
-        foreach ($data['items'] as $item) {
+        // The browser and PHP round a half cent differently, so each line may differ by one cent, and the sums by one
+        // cent per line. The difference is rounded first: as floats, one cent can read as 0.010000000002.
+        $tolerance = 0.01 * count($data['items']);
+        $differs = fn (float $a, float $b, float $allowed) => round(abs($a - $b), 2) > round($allowed, 2);
+        foreach ($data['items'] as $index => $item) {
             $itemSubtotal = round((float) $item['qty'] * (float) $item['price'] - (float) ($item['discount'] ?? 0), 2);
-            if ($itemSubtotal < 0 || abs($itemSubtotal - (float) $item['total_input']) > 0.01) {
+            if ($itemSubtotal < 0 || $differs($itemSubtotal, (float) $item['total_input'], 0.01)) {
                 throw \Illuminate\Validation\ValidationException::withMessages(['items' => 'Subtotal produk tidak sesuai kuantitas dan harga.']);
             }
+            $data['items'][$index]['total_input'] = $itemSubtotal;
             $calculatedSubtotal += $itemSubtotal;
         }
-        if (abs($calculatedSubtotal - (float) $data['subtotal']) > 0.01) {
+        if ($differs($calculatedSubtotal, (float) $data['subtotal'], $tolerance)) {
             throw \Illuminate\Validation\ValidationException::withMessages(['subtotal' => 'Subtotal transfer tidak sesuai dengan rincian.']);
         }
         $discount = (float) ($data['discount'] ?? 0);
@@ -303,7 +308,7 @@ class TransferController extends Controller
         $shippingDiscountAmount = PosDiscount::amount($shippingDiscount, $data['discount_ongkir_type'] ?? PosDiscount::AMOUNT, $shipping);
         $calculatedTotal = max(0, $calculatedSubtotal - $discountAmount + $shipping - $shippingDiscountAmount);
         if ($discountAmount > $calculatedSubtotal || $shippingDiscountAmount > $shipping
-            || abs($calculatedTotal - (float) $data['total']) > 0.01) {
+            || $differs($calculatedTotal, (float) $data['total'], $tolerance)) {
             throw \Illuminate\Validation\ValidationException::withMessages(['total' => 'Total transfer tidak sesuai dengan diskon dan ongkir.']);
         }
         $data['total'] = $calculatedTotal;

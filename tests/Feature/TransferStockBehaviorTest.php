@@ -83,6 +83,35 @@ class TransferStockBehaviorTest extends TestCase
         $this->assertSame(0.0, $this->stock($this->destination));
     }
 
+    public function test_half_cent_rounding_difference_from_the_browser_is_accepted(): void
+    {
+        // 2.5 x 13107.23 = 32768.075: the browser rounds it to .07, PHP to .08.
+        $second = $this->makeProduct('Salak', 15000);
+        $this->giveStock($second, $this->origin, 10);
+        $line = ['price' => 13107.23, 'qty' => 2.5, 'discount' => 0, 'total_input' => 32768.07];
+
+        $transferId = $this->send([
+            'items'    => [['id' => $this->productId] + $line, ['id' => $second] + $line],
+            'subtotal' => 65536.14,
+            'total'    => 65536.14,
+        ]);
+
+        $this->assertSame(7.5, $this->stock($this->origin));
+        $stored = (float) DB::table('transfer_detail')->where('transfer_id', $transferId)->sum('subtotal');
+        $this->assertEqualsWithDelta((float) DB::table('transfer')->where('id', $transferId)->value('total'), $stored, 0.001);
+    }
+
+    public function test_a_line_subtotal_that_does_not_match_quantity_and_price_is_still_refused(): void
+    {
+        $this->postJson('/transfer/save-transaction', $this->payload([
+            'items'    => [['id' => $this->productId, 'price' => 15000, 'qty' => 4, 'discount' => 0, 'total_input' => 59999]],
+            'subtotal' => 59999,
+            'total'    => 59999,
+        ]))->assertStatus(422)->assertJsonValidationErrors('items');
+
+        $this->assertSame(10.0, $this->stock($this->origin));
+    }
+
     public function test_full_receipt_moves_exactly_the_sent_quantity(): void
     {
         $transferId = $this->send();
