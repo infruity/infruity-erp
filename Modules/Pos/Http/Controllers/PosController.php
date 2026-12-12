@@ -1,6 +1,7 @@
 <?php
 namespace Modules\Pos\Http\Controllers;
 
+use App\Support\PosBackdate;
 use App\Support\StockLock;
 use Illuminate\Support\Facades\Schema;
 use App\Support\DocumentNumber;
@@ -461,6 +462,10 @@ class PosController extends Controller
             $payment->save();
 
             if (in_array($posForVoucher->status, PosSettlement::UNPAID, true)) {
+                // An opname may have been finished between saving the susulan and paying it.
+                if ($posForVoucher->backdated_input_at) {
+                    PosBackdate::assertNotCounted($posForVoucher->created_at, $posForVoucher->branch_id, PosBackdate::productIds($posForVoucher->id));
+                }
                 PosStockCheck::assertAvailable($posForVoucher);
             }
 
@@ -558,6 +563,8 @@ class PosController extends Controller
             // 'customer_id' => 'nullable|exists:customer,id',
             'customer_id'       => $this->customerRule(),
             'date'              => 'required|date',
+            // Only sent for a transaksi susulan; see PosBackdate.
+            'backdated_at'      => 'nullable|date_format:Y-m-d\TH:i',
             'invoice_number'    => 'nullable',
             'items'             => 'required|array',
             'items.*.id'        => 'nullable',
@@ -616,6 +623,11 @@ class PosController extends Controller
         if (! in_array((int) $data['branch_id'], array_map('intval', $allowedBranches), true)
             || (! empty($data['branch_process_id']) && ! in_array((int) $data['branch_process_id'], array_map('intval', $allowedBranches), true))) {
             abort(403, 'Cabang transaksi tidak diizinkan.');
+        }
+
+        $soldAt = PosBackdate::parse($data['backdated_at'] ?? null);
+        if ($soldAt) {
+            $data['date'] = $soldAt->toDateString();
         }
 
         // Harga khusus tetap mengikuti input kasir; angka header selalu berasal dari rincian.
@@ -819,6 +831,10 @@ class PosController extends Controller
                 }
             }
             
+            if ($soldAt) {
+                PosBackdate::assertNotCounted($soldAt, $data['branch_id'], array_merge(array_keys($requiredStocks), collect($allProductIdsToLock)->all()));
+            }
+
             $invoiceNumber = $data['invoice_number'] ?? null;
             $pos           = null;
             $posId         = null;
@@ -896,7 +912,9 @@ class PosController extends Controller
             if ($pos->delivery_address_snapshot && $pos->isDirty(['customer_id', 'ongkir_address'])) {
                 $pos->delivery_address_snapshot = null;
             }
-            $pos->created_at = now();
+            // A susulan sits in the stock ledger, lists and nota at the time it happened; the input time is kept apart.
+            $pos->created_at = $soldAt ?? now();
+            $pos->backdated_input_at = $soldAt ? ($pos->backdated_input_at ?? now()) : null;
             $pos->updated_by = $userId;
             $pos->save();
             $this->deleteDuplicatePosDrafts($userId, $invoiceNumber, $pos->id);
@@ -1120,7 +1138,7 @@ class PosController extends Controller
                         $production = new Production([
                             'production_number' => Production::getOrderNumber(),
                             'product_id'        => $value['productId'],
-                            'production_date'   => now(),
+                            'production_date'   => $soldAt ?? now(),
                             'status'            => $statusToSave === 'paid' || $statusToSave === 'debt' ? 'complete' : 'draft',
                             'created_by'        => Auth::user()->id_user,
                             'quantity'          => $productionQty,
@@ -1131,6 +1149,10 @@ class PosController extends Controller
                             'pos_id'            => $transaksiId,
                             'branch_id'         => $data['branch_id'] ?? null,
                         ]);
+                        if ($soldAt) {
+                            // The juice is made just before it is sold.
+                            $production->created_at = $soldAt->copy()->subSecond();
+                        }
                         $production->save();
                         if (isset($value['product_receipt_id'])) {
                             foreach ($value['product_receipt_id'] as $receiptKey => $productReceiptId) {
@@ -1704,7 +1726,9 @@ class PosController extends Controller
 
                 $isOwner = Session('role')['id_role'] == 1;
                 $status  = $this->listStatus($item);
-                $edited  = $item->updated_at && $item->created_at && $item->updated_at->diffInSeconds($item->created_at, true) > 60;
+                // created_at of a susulan is when it happened, so "changed" is measured from when it was typed in.
+                $enteredAt = $item->backdated_input_at ? \Carbon\Carbon::parse($item->backdated_input_at) : $item->created_at;
+                $edited  = $item->updated_at && $enteredAt && $item->updated_at->diffInSeconds($enteredAt, true) > 60;
                 $detail  = [
                     'id'           => $item->id,
                     'customer'     => $item->customer->name ?? 'Pelanggan Umum',
@@ -1728,7 +1752,7 @@ class PosController extends Controller
                             <span class="pos-list-avatar" aria-hidden="true"><i class="ph ph-receipt"></i></span>
                             <a href="' . url('pos') . '/show/' . $item->id . '" class="pos-list-copy" data-detail="' . e(json_encode($detail, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)) . '">
                                 <span class="pos-list-customer">' . $iconHtml . '<span>' . $customer . '</span></span>
-                                <span class="pos-list-sub">' . $when . '</span>
+                                <span class="pos-list-sub">' . $when . ($item->backdated_input_at ? ' <span class="pos-list-backdated">Susulan</span>' : '') . '</span>
                             </a>
                         </div>';
             })

@@ -24,6 +24,7 @@
     .pos-list-customer .pos-list-phone { flex:none; color:#6b7280; font-size:12px; font-weight:400; }
     .pos-list-copy:hover .pos-list-customer { color:#0b595b; }
     .pos-list-sub { color:#6b7280; font-size:12px; font-variant-numeric:tabular-nums; }
+    .pos-list-backdated { display:inline-block; margin-left:4px; padding:0 6px; border-radius:999px; background:#fffbeb; color:#b45309; font-size:10px; font-weight:700; line-height:16px; }
     .pos-list-status-cell { display:flex; flex-direction:column; align-items:flex-end; gap:3px; font-variant-numeric:tabular-nums; }
     .pos-list-status { display:inline-flex; align-items:center; font-size:12px; font-weight:700; }
     .pos-list-status.is-paid { color:#047857; }

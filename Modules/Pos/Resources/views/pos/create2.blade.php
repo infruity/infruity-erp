@@ -114,6 +114,40 @@
                     </div>
                     <input type="hidden" name="tier_id" id="tier_id">
                 </div>
+                @php
+                    // Only a saved susulan reopens with its own time; every other form starts at "now".
+                    $backdated = isset($data) && $data->backdated_input_at;
+                    $soldAt = $backdated ? $data->created_at : now();
+                @endphp
+                <div class="pos-field" id="pos-when" data-backdated="{{ $backdated ? 'true' : 'false' }}" data-min="{{ now()->subDays(\App\Support\PosBackdate::MAX_DAYS)->toDateString() }}">
+                    <div class="pos-when__head">
+                        <label class="pos-field__label" for="pos_when_on">Waktu Transaksi</label>
+                        {{-- Off by default: the sale takes the time it is saved. Ticked, for a sale that happened earlier. --}}
+                        <label class="pos-when__toggle"><span>Transaksi terlewat?</span><input type="checkbox" id="pos_when_on" data-when-toggle @checked($backdated)></label>
+                    </div>
+                    {{-- Same calendar and hh:mm boxes as Jadwal Pengiriman on the payment page. --}}
+                    <div class="pos-pay-schedule__anchor">
+                        <div class="pos-pay-schedule__fields">
+                            <button type="button" class="pos-pay-schedule__field" data-when-open @disabled(!$backdated) aria-haspopup="dialog" aria-expanded="false" aria-controls="pos_when_calendar">
+                                <span><span class="visually-hidden">Tanggal: </span><span data-when-label>{{ $soldAt->locale('id')->translatedFormat('D, d M Y') }}</span></span>
+                            </button>
+                            <div class="pos-pay-schedule__field pos-pay-schedule__time" data-when-time-field role="group" aria-label="Jam transaksi">
+                                <span><input type="text" data-schedule-hour @disabled(!$backdated) value="{{ $soldAt->format('H') }}" placeholder="hh" aria-label="Jam" inputmode="numeric" maxlength="5" autocomplete="off"><b aria-hidden="true">:</b><input type="text" data-schedule-minute @disabled(!$backdated) value="{{ $soldAt->format('i') }}" placeholder="mm" aria-label="Menit" inputmode="numeric" maxlength="2" autocomplete="off"></span>
+                            </div>
+                        </div>
+                        <div class="pos-schedule-pop" id="pos_when_calendar" data-when-pop role="dialog" aria-label="Pilih tanggal transaksi" hidden>
+                            <div class="pos-schedule-pop__quick" data-when-quick></div>
+                            <div class="pos-schedule-pop__month"><strong data-when-month></strong><span>
+                                <button type="button" data-when-prev aria-label="Bulan sebelumnya"><i class="ph-bold ph-caret-left" aria-hidden="true"></i></button>
+                                <button type="button" data-when-next aria-label="Bulan berikutnya"><i class="ph-bold ph-caret-right" aria-hidden="true"></i></button>
+                            </span></div>
+                            <div class="pos-schedule-pop__grid" data-when-grid></div>
+                        </div>
+                    </div>
+                    <input type="hidden" id="pos_date" name="date" value="{{ $soldAt->format('Y-m-d') }}">
+                    <input type="hidden" id="pos_time" value="{{ $soldAt->format('H:i') }}">
+                    <p class="pos-pay-schedule__hint" data-when-error role="alert" hidden></p>
+                </div>
             </section>
 
             <section class="pos-card pos-card--list" aria-labelledby="pos-items-title">
@@ -168,10 +202,6 @@
                             <select class="form-select" id="branch_process_id" name="branch_process_id">
                                 <option value="">Pilih Branch</option>
                             </select>
-                        </div>
-                        <div class="mb-3">
-                            <label class="form-label" for="pos_date">Tanggal Transaksi</label>
-                            <input type="date" class="form-control" id="pos_date" name="date" value="{{ date('Y-m-d') }}">
                         </div>
                         <div>
                             <label class="form-label" for="invoice_number">Nomor Faktur</label>
