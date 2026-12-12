@@ -17,6 +17,7 @@ use Modules\Report\Http\Controllers\MobileReportController;
 */
 
 Route::group(['prefix' => '/', 'middleware' => ['auth']], function () {
+    Route::get('reports', [ReportController::class, 'hub'])->name('reports.hub');
     Route::get('reports/mobile/{type}/dates', [MobileReportController::class, 'dates'])->name('reports.mobile.dates');
     Route::get('reports/mobile/{type}/history', [MobileReportController::class, 'dateHistory'])->name('reports.mobile.history');
     Route::get('report-transaction', [ReportController::class, 'index'])->name('report-transaction');
