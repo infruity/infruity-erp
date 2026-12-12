@@ -1014,7 +1014,10 @@ class PosController extends Controller
                     if ($kemasanId) {
                         $parcelHpp += $movingHpp($kemasanId);
                     }
-                    $productNameBase    = 'Parcel ' . $value['kemasan'] . '-' . formatRibuanToK(preg_replace('/[^0-9]/', '', $parcel['budget']));
+                    // The default packaging means "no packaging": leave it out of the name, as the till's cart does.
+                    $namedPackaging     = $kemasanId && Product::whereKey($kemasanId)->value('is_default') ? '' : ($parcel['kemasan'] ?? '');
+                    $productNameBase    = 'Parcel ' . ($namedPackaging !== '' ? $namedPackaging . '-' : '')
+                        . formatRibuanToK(preg_replace('/[^0-9]/', '', $parcel['budget']));
                     $productPrice       = preg_replace('/[^0-9]/', '', $parcel['budget']);
                     
                     // Reusable Parcel Product (Anti-Bloat)
