@@ -29,7 +29,7 @@ final class DashboardReferenceSpacingTest extends TestCase
     {
         $view = $this->source();
 
-        $this->assertStringContainsString('mt-[18px] min-h-[248px] grow shrink-0 rounded-2xl border border-gray-100 bg-white p-4 shadow-[0_2px_12px_rgba(0,0,0,0.04)]', $view);
+        $this->assertStringContainsString('mt-[18px] flex min-h-[261px] shrink-0 flex-col rounded-2xl border border-gray-100 bg-white p-4 shadow-[0_2px_12px_rgba(0,0,0,0.04)]', $view);
         $this->assertStringContainsString('flex items-center justify-between gap-2 py-3 first:pt-1 last:pb-1', $view);
         $this->assertStringContainsString('w-9 h-9 rounded-xl border flex items-center justify-center text-[20px]', $view, 'row icon tile: 36px');
     }
@@ -57,5 +57,17 @@ final class DashboardReferenceSpacingTest extends TestCase
         $this->assertStringContainsString('text-[9.5px]" style="color:rgba(209,250,229,.7)"', $view);
         $this->assertStringContainsString('text-[10.5px] font-bold leading-none', $view, 'day name');
         $this->assertStringContainsString('mt-0.5 text-[8.5px]', $view, 'day number');
+    }
+
+    public function test_the_metric_is_picked_with_icon_tabs_and_not_by_swiping(): void
+    {
+        $view = $this->source();
+
+        $this->assertStringContainsString('aria-label="Pilih metrik dashboard"', $view);
+        foreach (['Pendapatan', 'Pengeluaran', 'Keuntungan', 'Kerugian'] as $label) {
+            $this->assertStringContainsString("label: '{$label}', icon: 'ph-", $view);
+        }
+        $this->assertStringNotContainsString('startSwipe', $view);
+        $this->assertStringNotContainsString('endSwipe', $view);
     }
 }

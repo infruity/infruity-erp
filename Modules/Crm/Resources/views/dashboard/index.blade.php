@@ -106,9 +106,9 @@
 
 
         <div class="flex-1 overflow-y-auto dashboard-scroll pt-[19px] pb-[calc(99px+env(safe-area-inset-bottom))] px-4 flex flex-col relative z-10">
-            <article class="dashboard-hero relative shrink-0 md:min-h-[422px] overflow-hidden touch-pan-y select-none" @touchstart.passive="startSwipe($event)" @touchend.passive="endSwipe($event)" @mousedown="startSwipe($event)" @mouseup="endSwipe($event)" @mouseleave="swipeStartX = null" @click.outside="resetSelectedDay()">
+            <article class="dashboard-hero relative grow shrink-0 md:min-h-[422px] overflow-hidden" style="overflow:clip" @click.outside="resetSelectedDay()">
                 <div class="dashboard-hero-shine pointer-events-none absolute -right-[60px] -top-[60px] h-40 w-40 rounded-full"></div>
-                <div class="relative z-10">
+                <div class="relative z-10 flex h-full flex-col">
                     <div class="flex items-center justify-between gap-3">
                         <div class="min-w-0 text-left">
                             <p class="truncate text-[13.5px] font-bold tracking-wide">{{ $branchName }}</p>
@@ -151,23 +151,26 @@
                                 </template>
                             </div>
                         </div>
-                        <div class="mt-3.5 pt-0.5 flex items-center justify-center gap-0" role="group" aria-label="Pilih metrik dashboard">
-                            <template x-for="item in metricModes" :key="item.key">
-                                <button type="button" @click="selectMode(item.key)" :aria-pressed="mode === item.key" :title="item.label" :aria-label="item.label" class="inline-flex h-11 -my-[19px] px-[3px] items-center justify-center rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-white"><span :class="mode === item.key ? 'w-5' : 'w-1.5 bg-white/25'" :style="mode === item.key ? 'background-color:' + modePalette.accent + '; box-shadow: 0 0 8px ' + modePalette.accent + '99;' : ''" class="h-1.5 rounded-full" aria-hidden="true"></span></button>
-                            </template>
-                        </div>
                     </div>
                 </div>
             </article>
+            <div class="relative z-10 mt-4 grid shrink-0 grid-cols-4 gap-1 rounded-2xl bg-white p-1.5 shadow-sm ring-1 ring-black/5" role="group" aria-label="Pilih metrik dashboard">
+                <template x-for="item in metricModes" :key="item.key">
+                    <button type="button" @click="selectMode(item.key)" :aria-pressed="mode === item.key" class="flex min-w-0 flex-col items-center gap-1 rounded-xl px-1 py-2 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1" :class="mode === item.key ? 'text-white' : 'text-slate-500 hover:text-slate-800'" :style="mode === item.key ? 'background-color: var(--dashboard-dark, #0b595b)' : ''">
+                        <i class="ph-bold text-[18px] leading-none" :class="item.icon" aria-hidden="true"></i>
+                        <span class="max-w-full truncate text-[10.5px] font-bold leading-[14px]" x-text="item.label"></span>
+                    </button>
+                </template>
+            </div>
 
-            <div class="mt-[18px] min-h-[248px] grow shrink-0 rounded-2xl border border-gray-100 bg-white p-4 shadow-[0_2px_12px_rgba(0,0,0,0.04)] text-gray-900">
+            <div class="mt-[18px] flex min-h-[261px] shrink-0 flex-col rounded-2xl border border-gray-100 bg-white p-4 shadow-[0_2px_12px_rgba(0,0,0,0.04)] text-gray-900">
                 <div class="mb-2 flex items-center justify-between gap-3">
                     <div class="min-w-0"><h2 class="text-[13.5px] font-bold tracking-tight text-gray-900"><span x-text="contributorTitle"></span> <span :class="contributorAccentClass" x-text="contributorSuffix"></span></h2><p class="text-[10.5px] text-gray-400" x-text="contributorSubtitle"></p></div>
                     <button type="button" @click="showBottom = !showBottom" class="h-7 w-7 shrink-0 rounded-full border flex items-center justify-center active:scale-90 transition" :class="contributorButtonClass" :title="contributorToggleTitle" :aria-label="contributorToggleTitle">
                         <i class="ph-bold text-sm" :class="showBottom ? 'ph-arrow-down-right' : 'ph-arrow-up-right'"></i>
                     </button>
                 </div>
-                <div class="flex flex-col divide-y divide-gray-100">
+                <div class="flex flex-1 flex-col divide-y divide-gray-100">
                     <template x-for="(item, index) in filteredContributors" :key="mode + '-' + showBottom + '-' + index">
                         <div class="flex items-center justify-between gap-2 py-3 first:pt-1 last:pb-1">
                             <div class="flex items-center gap-3 min-w-0">
@@ -177,7 +180,7 @@
                             <span class="font-['Poppins'] text-[13px] font-bold shrink-0" :class="contributorPercentClass" x-text="item.percent + '%'"></span>
                         </div>
                     </template>
-                    <div x-show="filteredContributors.length === 0" class="flex min-h-[120px] flex-col items-center justify-center py-4 text-center"><i class="ph ph-chart-line-down text-xl text-gray-300"></i><p class="mt-2 text-[12px] font-medium text-gray-600" x-text="searchQuery ? 'Tidak ada hasil pencarian.' : 'Belum ada data pada periode ini.'"></p></div>
+                    <div x-show="filteredContributors.length === 0" class="flex min-h-[120px] flex-1 flex-col items-center justify-center py-4 text-center"><p class="text-[12px] font-medium text-gray-600" x-text="searchQuery ? 'Tidak ada hasil pencarian.' : 'Belum ada data pada periode ini.'"></p></div>
                 </div>
             </div>
         </div>
@@ -321,16 +324,13 @@ function erpDashboard() {
             filterBranches: @json($filterBranches),
             filterPeriods: @json($filterPeriods),
             showBottom: false,
-            swipeStartX: null,
-            swipeStartY: null,
             metricModes: [
-                { key: 'revenue', label: 'Pendapatan' },
-                { key: 'expense', label: 'Pengeluaran' },
-                { key: 'profit', label: 'Keuntungan' },
-                { key: 'loss', label: 'Kerugian' },
+                { key: 'revenue', label: 'Pendapatan', icon: 'ph-wallet' },
+                { key: 'expense', label: 'Pengeluaran', icon: 'ph-receipt' },
+                { key: 'profit', label: 'Keuntungan', icon: 'ph-chart-line-up' },
+                { key: 'loss', label: 'Kerugian', icon: 'ph-trash' },
             ],
             get selectedPoint() { return this.chart[this.selectedIndex] || null; },
-            get modeIndex() { return this.metricModes.findIndex(item => item.key === this.mode); },
             get modePalette() {
                 return {
                     revenue: { accent: '#d1f36e', subtext: '#a7f3d0', bar: 'rgba(16,185,129,.35)' },
@@ -427,22 +427,6 @@ function erpDashboard() {
                 this.selectedIndex = todayIndex >= 0 ? todayIndex : Math.max(0, lastWithData);
             },
             selectMode(key) { if (this.metricModes.some(item => item.key === key)) { this.mode = key; this.resetSelectedDay(); } },
-            startSwipe(event) {
-                const point = event.touches?.[0] || event;
-                this.swipeStartX = point.clientX;
-                this.swipeStartY = point.clientY;
-            },
-            endSwipe(event) {
-                if (this.swipeStartX === null) return;
-                const point = event.changedTouches?.[0] || event;
-                const dx = point.clientX - this.swipeStartX;
-                const dy = point.clientY - this.swipeStartY;
-                this.swipeStartX = null;
-                if (Math.abs(dx) > 35 && Math.abs(dx) > Math.abs(dy)) {
-                    const next = Math.max(0, Math.min(this.metricModes.length - 1, this.modeIndex + (dx < 0 ? 1 : -1)));
-                    this.selectMode(this.metricModes[next].key);
-                }
-            },
             rupiah(value) { return 'Rp ' + new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 }).format(Number(value || 0)); },
             number(value) { return new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 }).format(Number(value || 0)); },
             formatChartDate(value) {
