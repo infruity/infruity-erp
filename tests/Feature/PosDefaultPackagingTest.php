@@ -84,6 +84,32 @@ class PosDefaultPackagingTest extends TestCase
         $this->assertSame(20000.0, (float) DB::table('pos_transaction_detail')->where('pos_id', $pos)->whereNull('deleted_at')->value('subtotal_hpp'));
     }
 
+    /** "Belum dikemas" means no packaging: the till shows "Parcel 150K", so the saved name and the nota must too. */
+    public function test_a_parcel_is_not_named_after_the_default_packaging(): void
+    {
+        $this->runMigration();
+
+        $this->assertSame('Parcel 150K', $this->savedParcelName($this->unpacked));
+    }
+
+    public function test_a_parcel_keeps_the_name_of_a_real_packaging(): void
+    {
+        $basket = $this->makePackaging('Keranjang QA', false);
+        $this->giveStock($basket, $this->branch, 5);
+
+        $name = DB::table('products')->where('id', $basket)->value('name');
+
+        $this->assertSame("Parcel {$name}-150K", $this->savedParcelName($basket));
+    }
+
+    private function savedParcelName(int $packaging): string
+    {
+        $pos = (int) $this->saveParcel($packaging)->assertOk()->json('transaksi_id');
+
+        return (string) DB::table('pos_transaction_detail as d')->join('products as p', 'p.id', '=', 'd.product_id')
+            ->where('d.pos_id', $pos)->whereNull('d.deleted_at')->value('p.description');
+    }
+
     public function test_a_real_packaging_still_needs_stock(): void
     {
         $this->runMigration();
