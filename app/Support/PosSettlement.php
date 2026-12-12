@@ -24,7 +24,7 @@ class PosSettlement
 
     /**
      * Call while the sale is still unpaid in the database (so the ledger does not count it yet), inside the payment's
-     * transaction. Sets $pos->created_at but leaves saving the sale, with its new status, to the caller.
+     * transaction. Sets $pos->created_at (unchanged for a susulan) but leaves saving the sale, with its new status, to the caller.
      */
     public static function settle(PosModel $pos): void
     {
@@ -83,17 +83,20 @@ class PosSettlement
             ])->save();
         }
 
-        $now = now();
+        // A transaksi susulan keeps the time it really happened; every other sale happens when it is paid.
+        $soldAt = $pos->backdated_input_at ? $pos->created_at->copy() : null;
+        $productionAt = $soldAt ? $soldAt->copy()->subSecond() : now();
+
         foreach ($productions as $production) {
             $production->forceFill([
                 'hpp_per_unit' => $productionCost[$production->id],
                 'status' => $production->status === 'draft' ? 'complete' : $production->status,
-                'created_at' => $now,
+                'created_at' => $productionAt,
             ])->save();
         }
 
         // The sale sorts after the production that made its juice.
-        $pos->created_at = $productions->isEmpty() ? $now : $now->copy()->addSecond();
+        $pos->created_at = $soldAt ?? ($productions->isEmpty() ? $productionAt : $productionAt->copy()->addSecond());
 
         if ($productions->isNotEmpty()) {
             ProductHpp::syncCatalog($productions->pluck('product_id'));

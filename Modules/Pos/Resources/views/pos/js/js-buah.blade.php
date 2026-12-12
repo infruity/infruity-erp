@@ -225,7 +225,7 @@
                 });
 
                 // Add listener for date and invoice (though invoice is read-only)
-                $('input[name="date"], textarea[name="note"], input[name="ongkir_date"], input[name="ongkir_time"]').on(
+                $('input[name="date"], #pos_time, textarea[name="note"], input[name="ongkir_date"], input[name="ongkir_time"]').on(
                     'change input', () => this.autoSaveDraft());
             },
 
@@ -1824,6 +1824,7 @@
                 const data = {
                     customer_id: customerId,
                     date: transactionDate,
+                    backdated_at: window.posBackdatedAt?.() ?? null,
                     invoice_number: invoiceNumber,
                     items: this.cart,
                     parcel: this.parcel,
@@ -1943,6 +1944,7 @@
                     const data = {
                         customer_id: customerId,
                         date: transactionDate,
+                        backdated_at: window.posBackdatedAt?.() ?? null,
                         invoice_number: invoiceNumber,
                         items: this.cart,
                         parcel: this.parcel,
@@ -2044,6 +2046,7 @@
                 const data = {
                     customer_id: customerId,
                     date: transactionDate,
+                    backdated_at: window.posBackdatedAt?.() ?? null,
                     invoice_number: invoiceNumber,
                     items: this.cart,
                     parcel: this.parcel,
@@ -2154,6 +2157,7 @@
                 const data = {
                     customer_id: customerId,
                     date: transactionDate,
+                    backdated_at: window.posBackdatedAt?.() ?? null,
                     invoice_number: invoiceNumber,
                     items: this.cart,
                     parcel: this.parcel,

@@ -973,3 +973,14 @@ body.erp-ui:has(.pos-form, .pos-add-page, .pos-card--pay) :is(.pos-ref-parcel-li
 /* The cost of a juice ingredient line is typed like the quantity; the two follow each other. */
 input.pos-ref-jus-line__costval { width:72px; border:0; border-bottom:2px dashed #d1d5db; border-radius:0; background:transparent; padding:0; outline:0; box-shadow:none; }
 input.pos-ref-jus-line__costval:focus { border-bottom-color:#10b981; color:#065f46; }
+
+/* Waktu Transaksi reuses the Jadwal Pengiriman fields and calendar; the tick on the right turns them on. */
+.pos-when__head { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:6px; }
+.pos-form--reference .pos-card--fields .pos-when__head .pos-field__label { margin:0; cursor:pointer; }
+.pos-form--reference .pos-when__head .pos-when__toggle { margin-right:8px; }
+.pos-when__toggle > span { white-space:nowrap; font-size:8.5px; line-height:12px; }
+.pos-when__toggle { display:flex; align-items:center; gap:8px; margin:0; color:#6b7280; font-size:12px; font-weight:600; cursor:pointer; }
+.pos-when__head input { flex:none; width:14px; height:14px; margin:0; accent-color:#0b595b; cursor:pointer; }
+button.pos-pay-schedule__field[data-when-open] { cursor:pointer; text-align:left; font-family:inherit; }
+#pos-when.is-off .pos-pay-schedule__field { background:#f3f4f6; cursor:default; }
+#pos-when.is-off .pos-pay-schedule__field :is(span, b, input) { color:#9ca3af; }

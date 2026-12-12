@@ -55,6 +55,7 @@
             <file>./tests/Feature/SecurityHardeningTest.php</file>
             <file>./tests/Feature/PosDiscountTypeTest.php</file>
             <file>./tests/Feature/PosHppAtPaymentTest.php</file>
+            <file>./tests/Feature/PosBackdatedSaleTest.php</file>
             <file>./tests/Feature/PosMoneyRoundingTest.php</file>
             <file>./tests/Feature/PosParcelDraftTest.php</file>
             <file>./tests/Feature/PosDefaultPackagingTest.php</file>
