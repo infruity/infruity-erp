@@ -2,6 +2,8 @@
 
 namespace App\Support;
 
+use Modules\Pos\Entities\Payment;
+
 /**
  * Diskon Nota and Diskon Ongkir of a POS sale: a number plus the unit the cashier picked ('percent' or 'amount').
  * A row without a unit was saved before the choice existed and keeps the old reading: 100 or less is a percentage,
@@ -18,6 +20,18 @@ class PosDiscount
         $value = (float) $value;
 
         return $value > 0 && ($type === self::PERCENT || (! $type && $value <= 100));
+    }
+
+    /**
+     * A "Belum Bayar" note that no money or voucher has touched may still get its Diskon Nota (owner's decision,
+     * 2026-12-13). Draft-like sales are editable anyway and are not this method's business.
+     */
+    public static function isUntouchedDebt(object $pos): bool
+    {
+        return $pos->status === 'debt'
+            && (float) $pos->paid <= 0
+            && (float) $pos->voucher <= 0
+            && (float) Payment::where('pos_id', $pos->id)->sum('total') - (float) Payment::where('pos_id', $pos->id)->sum('return') <= 0;
     }
 
     /** The discount in rupiah, taken from $base. */

@@ -1375,17 +1375,20 @@ class PosController extends Controller
             'ongkir'   => 'nullable|numeric|min:0',
         ]);
 
+        $editable = fn (PosModel $sale) => in_array($sale->status, PosSettlement::UNPAID, true) || PosDiscount::isUntouchedDebt($sale);
+
         $pos = PosModel::whereIn('branch_id', UserBranch::getUserBranch())->findOrFail($id);
-        if (! in_array($pos->status, ['temp', 'draft', 'pending'], true)) {
+        if (! $editable($pos)) {
             return response()->json(['success' => false, 'message' => 'Transaksi ini tidak dapat diubah lagi.'], 422);
         }
 
-        return DB::transaction(function () use ($data, $pos) {
+        return DB::transaction(function () use ($data, $pos, $editable) {
             // Asked again behind a lock: a payment made at the same moment must not have its total rewritten.
             $pos = PosModel::whereKey($pos->id)->lockForUpdate()->firstOrFail();
-            if (! in_array($pos->status, ['temp', 'draft', 'pending'], true)) {
+            if (! $editable($pos)) {
                 return response()->json(['success' => false, 'message' => 'Transaksi ini tidak dapat diubah lagi.'], 422);
             }
+            $isDebt = $pos->status === 'debt';
 
             $details       = PosDetailModel::where('pos_id', $pos->id)->lockForUpdate()->get();
             $itemsSubtotal = (float) $details->sum('subtotal');
@@ -1394,9 +1397,16 @@ class PosController extends Controller
             // A page opened before the update sends no unit; the stored one then no longer describes its number.
             $discountType   = $data['discount_type'] ?? null;
             $discountAmount = PosDiscount::amount($discountInput, $discountType, $itemsSubtotal);
-            $ongkir         = (float) ($data['ongkir'] ?? 0);
+            // On a debt only Diskon Nota may change; the shipping stays as it was recorded.
+            $ongkir         = $isDebt ? (float) $pos->ongkir : (float) ($data['ongkir'] ?? 0);
             $shipDiscInput  = (float) ($pos->ongkir_discount ?? 0);
             $shipDiscAmount = PosDiscount::amount($shipDiscInput, $pos->ongkir_discount_type, $ongkir);
+
+            // A recorded debt is recalculated only when its total is what its lines and discounts give.
+            $storedDiscount = PosDiscount::amount($pos->discount, $pos->discount_type, $itemsSubtotal);
+            if ($isDebt && abs(max(0, $itemsSubtotal - $storedDiscount + $ongkir - $shipDiscAmount) - (float) $pos->total) > 1) {
+                return response()->json(['success' => false, 'message' => 'Total nota ini tidak cocok dengan rincian itemnya, jadi diskonnya tidak bisa diubah.'], 422);
+            }
 
             if ($discountAmount > $itemsSubtotal) {
                 return response()->json(['success' => false, 'message' => 'Diskon nota tidak boleh melebihi subtotal item.'], 422);
@@ -1414,6 +1424,14 @@ class PosController extends Controller
                     $update['price_after_discount'] = (float) $detail->price - $share;
                 }
                 $detail->update($update);
+            }
+
+            if ($isDebt) {
+                // A receivable changes after it was recorded: keep who did it and from what.
+                Log::warning('POS discount changed on an unpaid debt', [
+                    'pos_id' => $pos->id, 'user_id' => Auth::id(),
+                    'total' => [(float) $pos->total, $total], 'discount' => [(float) $pos->discount, $discountInput],
+                ]);
             }
 
             $pos->update([

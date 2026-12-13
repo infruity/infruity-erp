@@ -6,6 +6,7 @@
     $localPhone = preg_replace('/^(62|0)/', '', $rawPhone);
     $phoneLabel = $localPhone !== '' ? '(+62) ' . substr($localPhone, 0, 3) . (strlen($localPhone) > 3 ? '-' . substr($localPhone, 3, 4) : '') . (strlen($localPhone) > 7 ? '-' . substr($localPhone, 7) : '') : '';
     $isDraftLike = in_array($data->status, ['temp', 'draft', 'pending'], true);
+    $canEditDiscount = $isDraftLike || \App\Support\PosDiscount::isUntouchedDebt($data);
     $dueLabel = ($data->paid ?? 0) > 0 ? 'Sisa Tagihan' : 'Total Belanja';
     // Display-only figures for the confirmation; saveTransaction owns the real maths (App\Support\PosDiscount).
     // The header `subtotal` is empty on older drafts, so the item lines are the source.
@@ -59,13 +60,13 @@
         @include('pos::pos.segment.payment-schedule')
     </section>
 
-    {{-- Diskon Nota and Ongkos Kirim are editable while the transaction is still a draft; every figure follows the typing and is saved on change. --}}
+    {{-- Diskon Nota and Ongkos Kirim are editable while the transaction is still a draft; Diskon Nota also on a Belum Bayar note that no money touched. Every figure follows the typing and is saved on change. --}}
     <section class="pos-card pos-card--pay-summary" aria-label="Diskon, ongkos kirim, dan rincian">
         <div class="pos-ref-summary">
             <div class="pos-ref-summary__inputs">
                 <div class="pos-ref-money">
                     <span class="pos-ref-money__title">Diskon Nota</span>
-                    @if ($isDraftLike)
+                    @if ($canEditDiscount)
                     <span class="pos-ref-money__field"><span x-text="discountType === 'percent' ? '%' : 'Rp'">Rp</span><input type="text" class="form-control" inputmode="numeric" autocomplete="off" x-model="discountInput" @input="typeDiscount()" @change="saveTotals()" @keydown.enter.prevent="$event.target.blur()" placeholder="0" aria-label="Diskon nota"></span>
                     @else
                     <span class="pos-ref-money__field is-readonly"><span>{{ \App\Support\PosDiscount::isPercent($discountValue, $data->discount_type) ? '%' : 'Rp' }}</span><input type="text" class="form-control" value="{{ $discountValue > 0 ? number_format($discountValue, 0, ',', '.') : '' }}" placeholder="0" readonly aria-label="Diskon nota"></span>
@@ -83,7 +84,7 @@
             </div>
             <dl class="pos-ref-lines">
                 <div><dt>Subtotal Item ({{ $detail->count() }})</dt><dd>{{ $rupiah($itemsSubtotal) }}</dd></div>
-                <div><dt @if ($isDraftLike) x-text="liveDiscountLabel" @endif>Diskon Transaksi{{ \App\Support\PosDiscount::isPercent($discountValue, $data->discount_type) ? ' ('.rtrim(rtrim(number_format($discountValue, 2, ',', '.'), '0'), ',').'%)' : '' }}</dt><dd @if ($isDraftLike) x-text="liveDiscountText" @endif>{{ $rupiah($discountAmount) }}</dd></div>
+                <div><dt @if ($canEditDiscount) x-text="liveDiscountLabel" @endif>Diskon Transaksi{{ \App\Support\PosDiscount::isPercent($discountValue, $data->discount_type) ? ' ('.rtrim(rtrim(number_format($discountValue, 2, ',', '.'), '0'), ',').'%)' : '' }}</dt><dd @if ($canEditDiscount) x-text="liveDiscountText" @endif>{{ $rupiah($discountAmount) }}</dd></div>
                 <div><dt>Ongkos Kirim</dt><dd @if ($isDraftLike) x-text="liveShippingText" @endif>{{ $rupiah(max(0, (float) $data->ongkir - $shippingDiscountAmount)) }}</dd></div>
             </dl>
         </div>
@@ -198,7 +199,7 @@
         <div class="pos-form-footer__inner">
             <div class="pos-ref-total pos-ref-total--plain">
                 <div class="pos-ref-total__label">{{ $dueLabel }} <span>({{ $detail->count() }})</span></div>
-                <div class="pos-ref-total__amount" @if ($isDraftLike) x-text="'Rp ' + formatRupiah(liveDue)" @endif>Rp {{ number_format(round($data->total - $data->paid), 0, ',', '.') }}</div>
+                <div class="pos-ref-total__amount" @if ($canEditDiscount) x-text="'Rp ' + formatRupiah(liveDue)" @endif>Rp {{ number_format(round($data->total - $data->paid), 0, ',', '.') }}</div>
             </div>
             <div class="pos-ref-actions">
                 <a href="{{ $isDraftLike ? route('pos.edit', $data->id) : route('pos.index') }}" class="pos-ref-icon" aria-label="Kembali" title="{{ $isDraftLike ? 'Kembali / Edit Lagi' : 'Daftar POS' }}"><i class="ph-bold ph-arrow-left" aria-hidden="true"></i></a>
@@ -226,7 +227,7 @@
                 @if ($discountAmount > 0)<div><dt>Diskon Transaksi</dt><dd>-{{ $rupiah($discountAmount) }}</dd></div>@endif
                 @if ((float) $data->ongkir > 0)<div><dt>Ongkos Kirim</dt><dd>+{{ $rupiah($data->ongkir) }}</dd></div>@endif
                 @if ($shippingDiscountAmount > 0)<div><dt>Diskon Ongkir</dt><dd>-{{ $rupiah($shippingDiscountAmount) }}</dd></div>@endif
-                <div class="is-total"><dt>Total Belanja</dt><dd @if ($isDraftLike) x-text="'Rp ' + formatRupiah(Math.round(liveTotal))" @endif>{{ $rupiah($data->total) }}</dd></div>
+                <div class="is-total"><dt>Total Belanja</dt><dd @if ($canEditDiscount) x-text="'Rp ' + formatRupiah(Math.round(liveTotal))" @endif>{{ $rupiah($data->total) }}</dd></div>
                 <div class="is-paid"><dt>Dibayar</dt><dd><span x-text="'Rp ' + formatRupiah(totalPayment)"></span> · <span x-text="paymentStatus.status"></span></dd></div>
             </dl>
             <div class="pos-confirm__actions">
