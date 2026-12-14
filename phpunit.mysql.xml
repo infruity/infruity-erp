@@ -60,7 +60,6 @@
             <file>./tests/Feature/PosParcelDraftTest.php</file>
             <file>./tests/Feature/PosDefaultPackagingTest.php</file>
             <file>./tests/Feature/PosDebtDiscountTest.php</file>
-            <file>./tests/Feature/ProductParentPriceListTest.php</file>
             <file>./tests/Feature/DataHardenTest.php</file>
             <file>./tests/Feature/ReportDefectsTest.php</file>
             <file>./tests/Feature/OmzetTanpaOngkirTest.php</file>

@@ -610,7 +610,9 @@
             window.Alpine?.$data(form.querySelector('#product-variants'))?.reset();
             const variantToggle = form.querySelector('#product-has-variants');
             variantToggle.checked = false;
-            productPriceMode(form, false);
+            variantToggle.setAttribute('aria-checked', 'false');
+            form.querySelector('#product-variants').classList.add('hidden');
+            form.querySelector('#product-branch-prices').classList.remove('hidden');
             const pricing = window.Alpine?.$data(form.querySelector('[data-branch-pricing]'));
             if (pricing) pricing.priceRules = [{ id: Date.now(), price: '', branches: ['all'] }];
             form.querySelector('#product-image-preview').removeAttribute('src');
@@ -791,7 +793,12 @@
                 if (detail) window.dispatchEvent(new CustomEvent('product-detail-open', { detail: detail }));
             });
 
-            $('#products-table').on('keydown', '.product-detail-trigger, .editable-price[role="button"]', function(event) {
+            $('#products-table').on('click', '.product-price-range', function() {
+                const detail = $(this).closest('tr').find('.product-detail-row').first().data('product-detail');
+                if (detail) window.dispatchEvent(new CustomEvent('product-detail-open', { detail: detail }));
+            });
+
+            $('#products-table').on('keydown', '.product-detail-trigger, .product-price-range, .editable-price[role="button"]', function(event) {
                 if (event.key !== 'Enter' && event.key !== ' ') return;
                 event.preventDefault();
                 $(this).trigger('click');
