@@ -1207,6 +1207,7 @@
                                     term: params.term,
                                     branch: $('#branch_id').val(),
                                     status: 'aktif', // contoh nilai statis
+                                    sellable: 1,
                                     limit: 10 // contoh parameter tambahan
                                 };
                             },
@@ -1275,7 +1276,7 @@
                         selector: '#select_product',
                         title: 'Pilih Buah',
                         zeroLabel: 'Stok habis',
-                        params: () => ({ branch: $('#branch_id').val(), status: 'aktif', limit: 10 })
+                        params: () => ({ branch: $('#branch_id').val(), status: 'aktif', limit: 10, sellable: 1 })
                     });
                 }, 0);
             },
@@ -1301,7 +1302,7 @@
                 const ticket = this.productListGuard.next();
                 this.productListState = 'loading';
                 try {
-                    const query = PosAddItem.listQuery({term: this.productSearch, branch: $('#branch_id').val()});
+                    const query = {...PosAddItem.listQuery({term: this.productSearch, branch: $('#branch_id').val()}), sellable: 1};
                     const response = await fetch('/ajax/listProduct?' + new URLSearchParams(query), {headers: {Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest'}});
                     if (!response.ok) throw new Error('HTTP ' + response.status);
                     const data = await response.json();
@@ -3152,6 +3153,7 @@
                                 return {
                                     term: params.term, // term dari select2 untuk pencarian
                                     jenis: 'receipt', // contoh ambil dari input lain
+                                    sellable: 1,
                                     branch: $('#branch_id').val(),
                                     limit: 10 // contoh parameter tambahan
                                 };
@@ -3227,7 +3229,7 @@
                         triggerPlaceholder: 'Pilih produk jus...',
                         productRows: true,
                         onlyJus: true,
-                        params: () => ({ jenis: 'receipt', branch: $('#branch_id').val(), limit: 10 })
+                        params: () => ({ jenis: 'receipt', branch: $('#branch_id').val(), limit: 10, sellable: 1 })
                     });
                 }, 0);
             },

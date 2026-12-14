@@ -1134,8 +1134,24 @@ class ProductController extends Controller
         // it as two relations evaluated the product_stock view twice (~340 ms each).
         $with   = ['category', 'unit', 'productReceipt', 'productReceipt.ingredients', 'productReceipt.ingredients.unit', 'parentProduct'];
 
+        // The cashier's pickers send sellable=1: a product with variants only groups them and is not sold itself. A variant's
+        // name often lacks the parent's ("Naga Grade A" under "Naga Merah"), so it is also found by the parent's name.
+        $sellable = $request->boolean('sellable');
+        $pattern  = Like::contains($search);
+
         $query  = Product::with($with)
-            ->where('tipe', '!=', 'parcel')->where('name', 'like', Like::contains($search));
+            ->where('tipe', '!=', 'parcel')
+            ->where(function ($names) use ($pattern, $sellable) {
+                $names->where('name', 'like', $pattern);
+                if ($sellable) {
+                    $names->orWhereExists(fn ($parent) => $parent->select(DB::raw(1))
+                        ->from('product_child as link')
+                        ->join('products as master', 'master.id', '=', 'link.parent_id')
+                        ->whereColumn('link.product_id', 'products.id')
+                        ->where('master.name', 'like', $pattern));
+                }
+            })
+            ->when($sellable, fn ($q) => $q->whereDoesntHave('childProducts.product'));
 
         if ($request->has('type') && ! empty($request->type)) {
             $query = $query->where('tipe', $request->type);
