@@ -43,7 +43,7 @@
                 this.pickerState = 'loading';
                 const ticket = this.pickerTicket = (this.pickerTicket || 0) + 1;
                 try {
-                    const query = new URLSearchParams({term: this.pickerSearch || '', branch: $('#branch_id').val() || '', status: 'aktif', limit: 30});
+                    const query = new URLSearchParams({term: this.pickerSearch || '', branch: $('#branch_id').val() || '', status: 'aktif', limit: 30, sellable: 1});
                     const response = await fetch('/ajax/listProduct?' + query, {headers: {Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest'}});
                     if (!response.ok) throw new Error('HTTP ' + response.status);
                     const data = await response.json();
@@ -364,6 +364,7 @@
                                 term: params.term,
                                 branch: $('#branch_id').val(),
                                 status: 'aktif',
+                                sellable: 1,
                                 limit: 10
                             };
                         },
@@ -455,6 +456,7 @@
                                 term: params.term,
                                 branch: $('#branch_id').val(),
                                 status: 'aktif',
+                                sellable: 1,
                                 limit: 10
                             };
                         },
