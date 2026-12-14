@@ -1470,16 +1470,25 @@ class ProductController extends Controller
                 }
                 $subtitle = '<div class="mt-0.5 truncate text-xs leading-4 text-gray-400">' . e($categoryName) . '</div>';
 
-                // A variant product is sold too, so its row shows its own price; each variant has its line below.
                 $mobilePrice = (float) ($product->display_price ?? $product->price ?? 0);
                 $mobilePriceLabel = 'Rp ' . number_format($mobilePrice, 0, ',', '.');
+                if ($hasChildren) {
+                    $childPrices = $product->childProducts
+                        ->map(fn($child) => (float) ($child->product?->productBranches?->first()?->price ?? $child->product?->price ?? 0));
+                    $minimum = $childPrices->min() ?? 0;
+                    $maximum = $childPrices->max() ?? 0;
+                    $mobilePriceLabel = 'Rp ' . number_format($minimum, 0, ',', '.');
+                    if ($minimum !== $maximum) {
+                        $mobilePriceLabel .= ' – ' . number_format($maximum, 0, ',', '.');
+                    }
+                }
 
                 $unit = mb_strtolower($product->unit_abbreviation ?? 'kg');
                 $detail = e(json_encode([
                     'id' => $product->id,
                     'name' => $product->name,
                     'type' => $categoryName,
-                    'price' => $mobilePriceLabel . ' / ' . $unit,
+                    'price' => $hasChildren ? $mobilePriceLabel : $mobilePriceLabel . ' / ' . $unit,
                     'updatedBy' => $product->updater?->nm_user ?? $product->creator?->nm_user ?? 'Administrator',
                     'updatedAt' => ($product->updated_at ?? $product->created_at)?->locale('id')->translatedFormat('d M Y, H:i') ?? '-',
                     'editUrl' => route('products.edit', $product->id),
@@ -1489,7 +1498,7 @@ class ProductController extends Controller
                     <div class="flex-1 min-w-0">
                         <button type="button" class="product-detail-trigger block w-full truncate text-left text-[14px] leading-5 md:text-base md:leading-6 font-semibold text-gray-900 hover:text-emerald-700" data-product-detail="' . $detail . '" data-kt-ecommerce-product-filter="product_name">' . e($product->name) . '</button>' . $subtitle . '
                     </div>
-                    <span class="md:hidden shrink-0 whitespace-nowrap text-[12px] font-bold text-emerald-700 ' . ($canUpdatePrice ? 'editable-price cursor-pointer' : '') . '" ' . ($canUpdatePrice ? 'role="button" tabindex="0" data-id="' . $product->id . '" data-value="' . $mobilePrice . '"' : '') . '>' . $mobilePriceLabel . '<span class="font-normal text-gray-400">/' . e($unit) . '</span></span>
+                    <span class="md:hidden shrink-0 whitespace-nowrap text-[12px] font-bold text-emerald-700 ' . ($hasChildren ? 'product-detail-trigger cursor-pointer' : ($canUpdatePrice ? 'editable-price cursor-pointer' : '')) . '" ' . ($hasChildren ? 'role="button" tabindex="0" data-product-detail="' . $detail . '"' : ($canUpdatePrice ? 'role="button" tabindex="0" data-id="' . $product->id . '" data-value="' . $mobilePrice . '"' : '')) . '>' . $mobilePriceLabel . ($hasChildren ? '' : '<span class="font-normal text-gray-400">/' . e($unit) . '</span>') . '</span>
                 </div>';
 
                 if (!$hasChildren) {
@@ -1513,28 +1522,39 @@ class ProductController extends Controller
 
                 return '<div class="bg-emerald-50/10"><div class="product-detail-row cursor-pointer" data-product-detail="' . $detail . '">' . $parentRow . '</div>' . $childrenHtml . '</div>';
             })
-            ->editColumn('price', function ($product) use ($canUpdatePrice) {
+            ->editColumn('price', function ($product) use ($branchFilter, $canUpdatePrice) {
                 $hasChildren = $product->childProducts && $product->childProducts->count() > 0;
+
+                if ($hasChildren) {
+                    $childPrices = $product->childProducts
+                        ->map(fn($child) => (float) ($child->product?->productBranches?->first()?->price ?? $child->product?->price ?? 0));
+                    $min = $childPrices->min() ?? 0;
+                    $max = $childPrices->max() ?? 0;
+                    $rangeLabel = 'Rp ' . number_format($min, 0, ',', '.');
+                    if ($min !== $max) {
+                        $rangeLabel .= ' – ' . number_format($max, 0, ',', '.');
+                    }
+                    $range = '<div role="button" tabindex="0" class="product-price-range flex min-h-[64px] md:min-h-[76px] cursor-pointer items-center justify-end px-1 pr-5 md:pr-6 text-sm font-semibold text-emerald-800 whitespace-nowrap">' . $rangeLabel . '</div>';
+
+                    $variantPrices = '<div class="border-t border-emerald-100/60 bg-emerald-50/20 pr-5 md:pr-6">';
+                    foreach ($product->childProducts as $child) {
+                        $childPrice = (float) ($child->product?->productBranches?->first()?->price ?? $child->product?->price ?? 0);
+                        $unit = mb_strtolower($product->unit_abbreviation ?? 'kg');
+                        $variantPriceLabel = 'Rp ' . number_format($childPrice, 0, ',', '.') . '<span class="text-xs text-gray-400 font-normal">/' . e($unit) . '</span>';
+                        $variantPrices .= '<div class="min-h-[40px] md:min-h-[44px] flex items-center justify-end px-2 text-[13px] font-semibold text-gray-700 whitespace-nowrap">'
+                            . ($canUpdatePrice
+                                ? '<button type="button" title="Klik untuk ubah harga" class="editable-price rounded-lg px-2 py-1 hover:bg-emerald-50 hover:text-emerald-600" data-id="' . e($child->product?->id) . '" data-value="' . $childPrice . '">' . $variantPriceLabel . '</button>'
+                                : $variantPriceLabel)
+                            . '</div>';
+                    }
+                    $variantPrices .= '</div>';
+
+                    return '<div>' . $range . $variantPrices . '</div>';
+                }
+
                 $price = (float) ($product->display_price ?? $product->price ?? 0);
-                $own = '<div class="' . ($hasChildren ? 'min-h-[64px] md:min-h-[76px] pr-5 md:pr-6 px-1' : 'min-h-[72px] px-5') . ' flex items-center justify-end"><span class="text-sm font-semibold text-emerald-800 whitespace-nowrap ' . ($canUpdatePrice ? 'editable-price cursor-pointer' : '') . '" ' . ($canUpdatePrice ? 'role="button" tabindex="0" data-id="' . $product->id . '" data-value="' . $price . '"' : '') . '>Rp ' . number_format($price, 0, ',', '.') . '</span></div>';
 
-                if (! $hasChildren) {
-                    return $own;
-                }
-
-                $variantPrices = '<div class="border-t border-emerald-100/60 bg-emerald-50/20 pr-5 md:pr-6">';
-                foreach ($product->childProducts as $child) {
-                    $childPrice = (float) ($child->product?->productBranches?->first()?->price ?? $child->product?->price ?? 0);
-                    $unit = mb_strtolower($product->unit_abbreviation ?? 'kg');
-                    $variantPriceLabel = 'Rp ' . number_format($childPrice, 0, ',', '.') . '<span class="text-xs text-gray-400 font-normal">/' . e($unit) . '</span>';
-                    $variantPrices .= '<div class="min-h-[40px] md:min-h-[44px] flex items-center justify-end px-2 text-[13px] font-semibold text-gray-700 whitespace-nowrap">'
-                        . ($canUpdatePrice
-                            ? '<button type="button" title="Klik untuk ubah harga" class="editable-price rounded-lg px-2 py-1 hover:bg-emerald-50 hover:text-emerald-600" data-id="' . e($child->product?->id) . '" data-value="' . $childPrice . '">' . $variantPriceLabel . '</button>'
-                            : $variantPriceLabel)
-                        . '</div>';
-                }
-
-                return '<div>' . $own . $variantPrices . '</div></div>';
+                return '<div class="min-h-[72px] flex items-center justify-end px-5"><span class="text-sm font-semibold text-emerald-800 whitespace-nowrap ' . ($canUpdatePrice ? 'editable-price cursor-pointer' : '') . '" ' . ($canUpdatePrice ? 'role="button" tabindex="0" data-id="' . $product->id . '" data-value="' . $price . '"' : '') . '>Rp ' . number_format($price, 0, ',', '.') . '</span></div>';
             })
             ->addColumn('category', function ($product) {
                 return $product->category->name ?? '-';

@@ -281,37 +281,21 @@
             };
         }
 
-        /** The product itself is sold beside its variants, so its branch prices stay on screen either way. */
-        function productPriceMode(form, hasVariants) {
-            form.querySelector('#product-has-variants').setAttribute('aria-checked', hasVariants ? 'true' : 'false');
-            form.querySelector('#product-variants').classList.toggle('hidden', !hasVariants);
-            form.querySelector('[data-price-label]').textContent = hasVariants ? 'Harga Induk' : 'Harga Jual';
-            form.querySelector('[data-price-required]').classList.toggle('hidden', hasVariants);
-            form.querySelector('[data-parent-price-hint]').classList.toggle('hidden', !hasVariants);
-            const price = form.querySelector('#product-price');
-            price.value = hasVariants ? '0' : (price.value === '0' ? '' : price.value);
-        }
-
-        /** A parent's price may stay empty (Rp0); a price row without a branch would be dropped unnoticed. */
-        function productPriceRuleProblem(pricing, hasVariants) {
-            const invalid = (pricing?.priceRules || []).some(rule =>
-                pricing.branchIdsFor(rule).length === 0 || (!hasVariants && !String(rule.price).trim()));
-            if (!invalid) return '';
-
-            return hasVariants
-                ? 'Pilih minimal satu cabang untuk setiap harga induk.'
-                : 'Lengkapi harga dan pilih minimal satu cabang untuk setiap aturan harga.';
-        }
-
         function initializeProductCreateForm(root) {
             const form = root.querySelector('#add_product_form');
             if (!form || form.dataset.productDrawerReady) return;
             form.dataset.productDrawerReady = 'true';
 
             const variantToggle = form.querySelector('#product-has-variants');
+            const variantPanel = form.querySelector('#product-variants');
+            const branchPanel = form.querySelector('#product-branch-prices');
 
             variantToggle?.addEventListener('change', function () {
-                productPriceMode(form, this.checked);
+                this.setAttribute('aria-checked', this.checked ? 'true' : 'false');
+                variantPanel.classList.toggle('hidden', !this.checked);
+                branchPanel.classList.toggle('hidden', this.checked);
+                const price = form.querySelector('#product-price');
+                price.value = this.checked ? '0' : (price.value === '0' ? '' : price.value);
                 if (this.checked) productVariantsComponent()?.ensureOne();
             });
 
@@ -439,26 +423,26 @@
                     return;
                 }
                 form.querySelectorAll('[data-picker-root]').forEach(picker => picker.classList.remove('!border-red-400'));
-                const hasVariants = Boolean(variantToggle?.checked);
-                if (hasVariants) {
+                if (variantToggle?.checked) {
                     const problem = productVariantsComponent()?.problem();
                     if (problem) {
                         event.preventDefault();
                         alert(problem);
                         form.querySelector('#product-variants')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                        return;
                     }
+                    return;
                 }
 
                 const pricingRoot = form.querySelector('[data-branch-pricing]');
                 const pricing = window.Alpine?.$data(pricingRoot);
-                const priceProblem = productPriceRuleProblem(pricing, hasVariants);
-                if (priceProblem) {
+                const rules = pricing?.priceRules || [];
+                const invalidRule = rules.find(rule => !String(rule.price).trim() || pricing.branchIdsFor(rule).length === 0);
+                if (invalidRule) {
                     event.preventDefault();
-                    alert(priceProblem);
+                    alert('Lengkapi harga dan pilih minimal satu cabang untuk setiap aturan harga.');
                     return;
                 }
-                if (!hasVariants) form.querySelector('#product-price').value = pricing?.priceRules[0]?.price || '0';
+                form.querySelector('#product-price').value = rules[0]?.price || '0';
             });
             form.addEventListener('submit', function (event) {
                 if (event.defaultPrevented) return;

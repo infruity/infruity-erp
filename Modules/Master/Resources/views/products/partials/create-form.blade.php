@@ -129,10 +129,9 @@
             class="flex flex-col gap-3">
             <input id="product-price" type="hidden" name="price" value="{{ old('price', $data->price ?? '') }}">
             <div class="flex items-center justify-between">
-                <label class="product-field-label !mb-0"><span data-price-label>Harga Jual</span> <span data-price-required class="text-red-400">*</span></label>
+                <label class="product-field-label !mb-0">Harga Jual <span class="text-red-400">*</span></label>
                 <button type="button" @click="addPriceRule()" class="product-add-row hover:underline"><i class="ph ph-plus-circle"></i> Tambah Harga</button>
             </div>
-            <p data-parent-price-hint class="hidden text-[11px] leading-4 text-gray-400">Harga produk induk saat dijual di Kasir. Harga tiap varian diisi di bawah.</p>
             @error('price') <p class="text-xs text-red-500">{{ $message }}</p> @enderror
 
             <template x-for="(rule, idx) in priceRules" :key="rule.id">
