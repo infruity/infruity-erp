@@ -610,9 +610,7 @@
             window.Alpine?.$data(form.querySelector('#product-variants'))?.reset();
             const variantToggle = form.querySelector('#product-has-variants');
             variantToggle.checked = false;
-            variantToggle.setAttribute('aria-checked', 'false');
-            form.querySelector('#product-variants').classList.add('hidden');
-            form.querySelector('#product-branch-prices').classList.remove('hidden');
+            productPriceMode(form, false);
             const pricing = window.Alpine?.$data(form.querySelector('[data-branch-pricing]'));
             if (pricing) pricing.priceRules = [{ id: Date.now(), price: '', branches: ['all'] }];
             form.querySelector('#product-image-preview').removeAttribute('src');
