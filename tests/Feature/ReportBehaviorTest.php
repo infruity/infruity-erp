@@ -267,11 +267,58 @@ class ReportBehaviorTest extends TestCase
         }
     }
 
-    public function test_there_is_no_report_hub_page_and_the_shortcut_goes_to_the_first_report(): void
+    public function test_the_report_list_shows_every_report_to_the_super_admin_and_marks_the_locked_one(): void
     {
         $this->asAdmin();
 
-        $this->get('/reports')->assertNotFound();
+        $response = $this->get('/reports')->assertOk();
+
+        $response->assertSee('Belum dibuka');
+        $response->assertViewHas('reports', function (array $reports) {
+            $locked = array_values(array_filter($reports, fn ($report) => $report['locked']));
+
+            return count($reports) === 7 && count($locked) === 1 && $locked[0]['route'] === 'report-profit-adjusted.index'
+                && end($reports)['route'] === 'report-profit-adjusted.index'; // locked goes last
+        });
+    }
+
+    public function test_the_report_list_only_shows_the_reports_the_account_may_open(): void
+    {
+        $roleId = $this->makeRole('Kasir');
+        $kasir = $this->makeUser($roleId, [], [$this->branchA]);
+        DB::table('user_permissions')->insert(['id_user' => $kasir->id_user, 'permission' => 'report.product.sales', 'is_allowed' => 1]);
+        $this->actAsRole($kasir, $roleId);
+
+        // The sidebar of the same page names every report, so the list is checked by the data the page is built from.
+        $this->get('/reports')
+            ->assertOk()
+            ->assertViewHas('reports', fn (array $reports) => array_column($reports, 'route') === ['report-product-sales.index']);
+    }
+
+    public function test_the_report_list_says_so_when_the_account_may_open_no_report(): void
+    {
+        $roleId = $this->makeRole('Kasir');
+        $kasir = $this->makeUser($roleId, [], [$this->branchA]);
+        $this->actAsRole($kasir, $roleId);
+
+        $this->get('/reports')->assertOk()->assertSee('belum punya izin');
+    }
+
+    public function test_the_mobile_report_shortcut_opens_the_report_list(): void
+    {
+        $this->asAdmin();
+
+        $this->get('/dashboard')->assertSee('href="' . route('reports.hub') . '"', false);
         $this->assertSame(route('product-stock'), \Modules\Report\Http\Controllers\ReportController::entryUrl());
+    }
+
+    public function test_report_pages_send_back_to_the_list_but_their_detail_pages_do_not(): void
+    {
+        $this->asAdmin();
+
+        foreach (['/product-stock', '/report-total-aset', '/report-product-sales', '/report-profit-revenue', '/report-shipping-cost', '/report-product-buang'] as $url) {
+            $this->get($url)->assertOk()->assertSee('report-back-to-list.js', false);
+        }
+        $this->get('/reports')->assertOk()->assertDontSee('report-back-to-list.js', false);
     }
 }

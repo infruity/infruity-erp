@@ -21,7 +21,7 @@ class ReportController extends Controller
 {
 
     /**
-     * Reports that are locked for now: hidden behind a lock icon in the menus, their page redirects to the hub and
+     * Reports that are locked for now: hidden behind a lock icon in the menus, their page redirects to the dashboard and
      * their data endpoints answer 403. Remove a route name here to open the report again.
      */
     public const LOCKED_REPORTS = ['report-profit-adjusted.index'];
@@ -100,19 +100,46 @@ class ReportController extends Controller
     }
 
     /**
-     * The report pages, in menu order. There is no report hub page: the menu goes straight to each report.
+     * The report pages, in menu order, with what the report list (the Laporan shortcut on mobile) shows for each.
      */
     private static function reportPages(): array
     {
         return [
-            ['route' => 'product-stock', 'permission' => 'product-stock.index'],
-            ['route' => 'report-product-sales.index', 'permission' => 'report.product.sales'],
-            ['route' => 'report-profit-revenue.index', 'permission' => 'report.profit.revenue'],
-            ['route' => 'report-profit-adjusted.index', 'permission' => 'report.profit.adjusted'],
-            ['route' => 'report-total-aset', 'permission' => 'report.total.aset'],
-            ['route' => 'report-shipping-cost', 'permission' => 'report.shipping.cost'],
-            ['route' => 'report-product-buang', 'permission' => 'report.product.buang'],
+            ['route' => 'product-stock', 'permission' => 'product-stock.index', 'label' => 'Stok Barang'],
+            ['route' => 'report-total-aset', 'permission' => 'report.total.aset', 'label' => 'Total Aset'],
+            ['route' => 'report-product-sales.index', 'permission' => 'report.product.sales', 'label' => 'Pendapatan Penjualan'],
+            ['route' => 'report-profit-revenue.index', 'permission' => 'report.profit.revenue', 'label' => 'Keuntungan Penjualan'],
+            ['route' => 'report-profit-adjusted.index', 'permission' => 'report.profit.adjusted', 'label' => 'Keuntungan Setelah Penyesuaian'],
+            ['route' => 'report-shipping-cost', 'permission' => 'report.shipping.cost', 'label' => 'Ongkos Kirim'],
+            ['route' => 'report-product-buang', 'permission' => 'report.product.buang', 'label' => 'Kerugian Barang Buang'],
         ];
+    }
+
+    /**
+     * Route names of the report pages themselves (not their detail pages), for the "back goes to the report list" rule.
+     */
+    public static function reportRouteNames(): array
+    {
+        return array_column(self::reportPages(), 'route');
+    }
+
+    /**
+     * The report list: every report the signed-in user may open, the locked ones shown with a lock.
+     */
+    public function hub()
+    {
+        $reports = [];
+        foreach (self::reportPages() as $page) {
+            if (! $this->hasAccess($page['permission'])) {
+                continue;
+            }
+            $reports[] = $page + ['url' => route($page['route']), 'locked' => self::isLocked($page['route'])];
+        }
+
+        // Locked reports go last; the open ones keep the menu order.
+        usort($reports, static fn (array $a, array $b) => $a['locked'] <=> $b['locked']);
+
+        return view('report::hub', ['reports' => $reports]);
     }
 
     /**
