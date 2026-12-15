@@ -20,10 +20,11 @@
                         <i class="ph-bold ph-plus" aria-hidden="true"></i>
                     </button>
                 </div>
-                {{-- Date and invoice number stay fixed (today and the next number), as the reference form has no fields for them. --}}
+                <label class="ob-label ob-label--spaced" for="ob_date"><span>Tanggal</span></label>
+                <x-erp.date-picker id="ob_date" name="date" :value="$data->date ?? date('Y-m-d')" centered shortcuts />
+                {{-- The invoice number stays fixed (the next number), as the reference form has no field for it. --}}
                 <div class="ob-hidden-fields" hidden>
                     <input type="hidden" name="tier_id" id="tier_id">
-                    <input type="date" id="ob_date" name="date" value="{{ date('Y-m-d') }}">
                     <input type="text" id="ob_invoice" name="invoice_number" value="{{ $invoice_number }}" readonly>
                 </div>
             </section>

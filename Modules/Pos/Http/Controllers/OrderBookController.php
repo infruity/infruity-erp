@@ -531,6 +531,9 @@ class OrderBookController extends Controller
             })
             ->addColumn('date', function ($item) {
                 $html = '<span class="text-muted d-block fs-8">' . date('d M Y H:i', strtotime($item->created_at)) . '</span>';
+                // The list shows the day the order is for; the created time above is what the detail popup shows.
+                $for = $item->date ? \Carbon\Carbon::parse($item->date)->locale('id')->translatedFormat('D, d M Y') : '-';
+                $html .= '<span class="order-book-for d-block fs-7">' . $for . '</span>';
                 if ($item->status == 'draft') {
                     $html .= '<span class="badge badge-light-danger">Pending</span>';
                 } else if ($item->status == 'done') {

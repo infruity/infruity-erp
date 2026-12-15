@@ -182,6 +182,8 @@
                 if (posLink) originals.push(posLink);
                 originals.map(original => ({ original, action: actionFor(original, posLink, window.location.origin, this.posIndexUrl) }))
                     .filter(item => item.action)
+                    // Hapus is a swipe on the list row, not a popup button.
+                    .filter(item => !item.action.isDelete)
                     // Pending orders offer Edit as the main action (in place of Mulai Proses).
                     .filter(item => !(isPendingRow && !item.action.isDelete && !item.action.isEdit && !item.action.isPos))
                     .sort((a, b) => Number(b.action.isDelete) - Number(a.action.isDelete))

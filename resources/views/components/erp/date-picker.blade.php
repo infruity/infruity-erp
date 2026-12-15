@@ -3,8 +3,9 @@
     month and year views, and a hidden input that posts the date as yyyy-mm-dd.
         <x-erp.field label="Tanggal Lahir" for="birth_of_date"><x-erp.date-picker id="birth_of_date" name="birth_of_date" :value="old('birth_of_date', $data->birth_of_date ?? '')" /></x-erp.field>
     The button carries the id so the label focuses it; the hidden input carries the name.
+    Optional: `centered` opens the calendar in the middle of the screen, `shortcuts` adds "Hari ini" and "Besok" buttons.
 --}}
-@props(['id', 'name', 'value' => '', 'placeholder' => 'dd/mm/yyyy'])
+@props(['id', 'name', 'value' => '', 'placeholder' => 'dd/mm/yyyy', 'centered' => false, 'shortcuts' => false])
 @php($initial = $value ? \Illuminate\Support\Str::substr((string) $value, 0, 10) : '')
 <div class="relative" x-data="{
     value: @js($initial),
@@ -31,6 +32,14 @@
     selectDate(day) {
         this.value = this.currentYear + '-' + String(this.currentMonth + 1).padStart(2, '0') + '-' + String(day).padStart(2, '0');
         this.calOpen = false;
+    },
+    selectFromToday(offset) {
+        const day = new Date();
+        day.setDate(day.getDate() + offset);
+        this.currentYear = day.getFullYear();
+        this.currentMonth = day.getMonth();
+        this.initDate();
+        this.selectDate(day.getDate());
     },
     formatDate(dateStr) {
         if (!dateStr) return '';
@@ -59,10 +68,19 @@
         <i class="ph-bold ph-calendar-blank text-gray-400 shrink-0" aria-hidden="true"></i>
     </button>
 
-    <div x-show="calOpen" x-cloak style="display: none" class="fixed inset-0 z-[15]" @click="calOpen = false"></div>
-    <div x-show="calOpen" x-cloak style="display: none" x-transition role="dialog" aria-label="Pilih tanggal"
-        class="absolute z-20 w-[260px] sm:w-[280px] bg-white border border-gray-200 rounded-2xl shadow-xl overflow-hidden p-4 right-0 md:right-auto"
-        :class="pickerDirection === 'up' ? 'bottom-full mb-1' : 'mt-1'">
+    @if ($centered)
+        {{-- Teleported to the body so no card's stacking context can trap the popup under the header or footer. --}}
+        <template x-teleport="body">
+        <div x-show="calOpen" x-cloak x-transition.opacity style="display: none; position: fixed; inset: 0; z-index: 1060;">
+        <div @click.self="calOpen = false" style="display: flex; height: 100%; align-items: center; justify-content: center; padding: 16px; background: rgba(17, 24, 39, .45);">
+        <div role="dialog" aria-modal="true" aria-label="Pilih tanggal"
+            class="bg-white border border-gray-200 rounded-2xl shadow-xl overflow-hidden p-4" style="width: 300px; max-width: 100%;">
+    @else
+        <div x-show="calOpen" x-cloak style="display: none" class="fixed inset-0 z-[15]" @click="calOpen = false"></div>
+        <div x-show="calOpen" x-cloak style="display: none" x-transition role="dialog" aria-label="Pilih tanggal"
+            class="absolute z-20 w-[260px] sm:w-[280px] bg-white border border-gray-200 rounded-2xl shadow-xl overflow-hidden p-4 right-0 md:right-auto"
+            :class="pickerDirection === 'up' ? 'bottom-full mb-1' : 'mt-1'">
+    @endif
         <div class="flex items-center justify-between mb-4">
             <h3 class="font-bold text-[13px] text-gray-800 cursor-pointer hover:text-emerald-600 transition"
                 @click="calendarView = calendarView === 'date' ? 'month' : (calendarView === 'month' ? 'year' : 'date')"
@@ -73,6 +91,8 @@
             </div>
         </div>
 
+        {{-- Centered popup: one height for every view (198px = a six-week month), so the card never resizes. --}}
+        <div @if ($centered) style="height: 198px;" @endif>
         <div x-show="calendarView === 'date'">
             <div class="grid grid-cols-7 gap-1 text-center mb-2">
                 @foreach (['M', 'S', 'S', 'R', 'K', 'J', 'S'] as $dayName)<div class="text-[10px] font-medium text-gray-400">{{ $dayName }}</div>@endforeach
@@ -89,7 +109,7 @@
             </div>
         </div>
 
-        <div x-show="calendarView === 'month'" x-cloak style="display: none" class="grid grid-cols-3 gap-2 mt-2">
+        <div x-show="calendarView === 'month'" x-cloak style="display: none; {{ $centered ? 'height: 100%; align-content: center;' : '' }}" class="grid grid-cols-3 gap-2 {{ $centered ? '' : 'mt-2' }}">
             <template x-for="(m, i) in monthNames">
                 <div class="text-[12px] py-2.5 text-center rounded-xl cursor-pointer transition-colors font-medium"
                     :class="currentMonth === i ? 'text-gray-900 shadow-sm' : 'text-gray-700 hover:bg-gray-50'"
@@ -98,7 +118,7 @@
             </template>
         </div>
 
-        <div x-show="calendarView === 'year'" x-cloak style="display: none" class="grid grid-cols-3 gap-2 mt-2">
+        <div x-show="calendarView === 'year'" x-cloak style="display: none; {{ $centered ? 'height: 100%; align-content: center;' : '' }}" class="grid grid-cols-3 gap-2 {{ $centered ? '' : 'mt-2' }}">
             <template x-for="y in Array.from({ length: 12 }, (_, i) => currentYear - 4 + i)">
                 <div class="text-[12px] py-2.5 text-center rounded-xl cursor-pointer transition-colors font-medium"
                     :class="currentYear === y ? 'text-gray-900 shadow-sm' : 'text-gray-700 hover:bg-gray-50'"
@@ -106,5 +126,18 @@
                     @click="currentYear = y; calendarView = 'month'; initDate()" x-text="y"></div>
             </template>
         </div>
+        </div>
+
+        @if ($shortcuts)
+            <div class="flex gap-2" style="margin-top: 12px;">
+                <button type="button" @click="selectFromToday(0)" class="flex-1 h-11 rounded-xl border border-gray-200 bg-white text-sm font-bold text-gray-800 transition">Hari ini</button>
+                <button type="button" @click="selectFromToday(1)" class="flex-1 h-11 rounded-xl text-sm font-bold text-white transition" style="background: #0b595b;">Besok</button>
+            </div>
+        @endif
     </div>
+    @if ($centered)
+        </div>
+        </div>
+        </template>
+    @endif
 </div>

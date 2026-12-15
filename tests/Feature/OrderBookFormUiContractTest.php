@@ -22,7 +22,7 @@ final class OrderBookFormUiContractTest extends TestCase
     {
         $form = $this->form();
 
-        // Pesanan reference: a Cabang card, a Catatan card and a docked footer; the customer is a visible picker, date and invoice stay hidden.
+        // Pesanan reference: a Cabang card, a Catatan card and a docked footer; the customer and date are visible, the invoice number stays hidden.
         $this->assertStringContainsString('Cabang', $form);
         $this->assertStringContainsString('Catatan Pesanan', $form);
         $this->assertStringContainsString('<span>Pelanggan</span>', $form);
@@ -33,6 +33,14 @@ final class OrderBookFormUiContractTest extends TestCase
         $this->assertStringNotContainsString('Informasi Pesanan', $form);
         $this->assertStringNotContainsString('erp-editor-summary', $form);
         $this->assertStringContainsString('karakter', $form);
+    }
+
+    public function test_the_date_is_a_visible_date_only_field_that_keeps_the_saved_date(): void
+    {
+        $form = $this->form();
+
+        $this->assertStringContainsString('<x-erp.date-picker id="ob_date" name="date" :value="$data->date ?? date(\'Y-m-d\')" centered shortcuts />', $form);
+        $this->assertLessThan(strpos($form, 'ob-hidden-fields'), strpos($form, 'id="ob_date"'));
     }
 
     public function test_every_field_and_save_path_the_script_reads_is_kept(): void

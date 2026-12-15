@@ -54,3 +54,5 @@
 .ob-card--branch .pos-customer .pos-customer__add:hover { background:#ecfdf5; }
 .ob-card--branch .pos-customer:focus-within, .ob-card--branch .pos-customer:has(.select2-container--open) { border-color:#10b981; }
 .ob-card--branch .pos-customer .pos-customer__add::before { content:''; position:absolute; left:0; top:10px; bottom:10px; width:1px; background:#d1d5db; }
+/* Tanggal: same text weight as the Cabang and Pelanggan pickers. */
+.ob-card--branch #ob_date { height:44px; border-color:#e5e7eb; border-radius:12px; padding:0 16px; color:#1f2937; font-size:14px; font-weight:600; line-height:20px; }
