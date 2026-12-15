@@ -79,6 +79,7 @@
         .order-book-workspace .erp-record__title { font-size:11px; line-height:13px; }
         .order-book-workspace .order-book-record__phone { font-size:10px; }
         .order-book-workspace .erp-record__meta { margin-top:0; font-size:10px; line-height:12px; }
+        .order-book-workspace .erp-record__meta i { margin-right:3px; font-size:10px; vertical-align:-1px; }
         .order-book-workspace .order-book-record__summary { margin:0 0 0 10px; gap:0; }
         .order-book-workspace .order-book-record__status { font-size:10px; line-height:13px; }
         .order-book-workspace .order-book-record__invoice { font-size:10px; line-height:12px; }
@@ -345,7 +346,7 @@
                     const statusText = dateCell.querySelector('.badge')?.textContent.trim() || '';
                     const rowData = dataTable.row(row).data() || {};
                     const customerName = title.textContent.trim();
-                    const formattedDate = orderDate === '-' ? '-' : `Untuk : ${orderBookReferenceUi.formatDate(orderDate)}`;
+                    const formattedDate = orderDate === '-' ? '-' : orderBookReferenceUi.formatDate(orderDate);
                     const status = orderBookReferenceUi.status(statusText || rowData.status);
                     const invoice = orderBookReferenceUi.invoice(status, rowData.pos, rowData.invoice_number);
                     const signature = JSON.stringify([index, customerName, formattedDate, status, invoice]);
@@ -364,7 +365,16 @@
                         badge.innerHTML = '<i class="ph-fill ph-gift" role="img" aria-label="Ada Parcel"></i>';
                         avatar.append(badge);
                     }
-                    meta.textContent = formattedDate;
+                    // The calendar icon says the date is the day the order is for, as Pengiriman does for its schedule.
+                    meta.textContent = '';
+                    if (formattedDate !== '-') {
+                        const calendar = document.createElement('i');
+                        calendar.className = 'ph ph-calendar-blank';
+                        calendar.setAttribute('aria-hidden', 'true');
+                        meta.append(calendar);
+                    }
+                    meta.append(document.createTextNode(formattedDate));
+                    meta.title = 'Tanggal pesanan';
                     const phoneMatch = customerName.match(/^(.*?)\s*(\(\d{3,4}\))$/);
                     if (phoneMatch && !title.querySelector('.order-book-record__phone')) {
                         const phone = document.createElement('span');
@@ -391,7 +401,7 @@
                     statusNode.textContent = status;
                     const staff = String(rowData.created_by_name || rowData.user?.nm_user || '').toLowerCase().replace(/\b\w/g, letter => letter.toUpperCase()) || '-';
                     invoiceNode.textContent = staff;
-                    head.setAttribute('aria-label', `Pesanan ${customerName}. ${formattedDate}. Status ${status}. Dibuat oleh ${staff}. Buka detail dan aksi.`);
+                    head.setAttribute('aria-label', `Pesanan ${customerName}. ${formattedDate === '-' ? 'Tanpa tanggal' : `Untuk ${formattedDate}`}. Status ${status}. Dibuat oleh ${staff}. Buka detail dan aksi.`);
                 });
             }
 
