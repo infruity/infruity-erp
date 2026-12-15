@@ -399,7 +399,8 @@
                     const invoiceNode = summary.querySelector('.order-book-record__invoice');
                     statusNode.className = `order-book-record__status order-book-record__status--${status === 'Selesai' ? 'done' : status === 'Proses' ? 'process' : 'pending'}`;
                     statusNode.textContent = status;
-                    const staff = String(rowData.created_by_name || rowData.user?.nm_user || '').toLowerCase().replace(/\b\w/g, letter => letter.toUpperCase()) || '-';
+                    // DataTables sends the name HTML-escaped (Wa&#039;Id); it is set as text below, so decode it first.
+                    const staff = decodeEntities(String(rowData.created_by_name || rowData.user?.nm_user || '')).toLowerCase().replace(/\b\w/g, letter => letter.toUpperCase()) || '-';
                     invoiceNode.textContent = staff;
                     head.setAttribute('aria-label', `Pesanan ${customerName}. ${formattedDate === '-' ? 'Tanpa tanggal' : `Untuk ${formattedDate}`}. Status ${status}. Dibuat oleh ${staff}. Buka detail dan aksi.`);
                 });
@@ -484,6 +485,12 @@
                     });
                 }
             });
+        }
+
+        function decodeEntities(value) {
+            const box = document.createElement('textarea');
+            box.innerHTML = value;
+            return box.value;
         }
 
         // Only a row whose action column offers Hapus (not locked to a POS sale) can be swiped.

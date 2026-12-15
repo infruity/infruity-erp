@@ -2,6 +2,11 @@
 (() => {
     'use strict';
     const text = value => typeof value === 'string' ? value.trim() : '';
+    // Names arrive HTML-escaped from DataTables (Wa&#039;Id) and are shown as text, so decode them first.
+    const decoded = value => text(value)
+        .replace(/&#(\d+);/g, (_, code) => String.fromCodePoint(Number(code)))
+        .replace(/&#x([0-9a-f]+);/gi, (_, code) => String.fromCodePoint(parseInt(code, 16)))
+        .replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
 
     function whatsappUrl(value) {
         const phone = text(value);
@@ -27,9 +32,9 @@
             whatsappUrl: whatsappUrl(phone),
             branch: text(data.branch_name) || '-',
             createdAt: text(data.created_at) || '-',
-            createdBy: 'Dibuat oleh ' + (text(data.created_by_name) || '-'),
+            createdBy: 'Dibuat oleh ' + (decoded(data.created_by_name) || '-'),
             editedAt: text(data.updated_at) || '-',
-            editedBy: data.updated_at ? (text(data.updated_by_name) ? 'Diedit oleh ' + text(data.updated_by_name) : 'Waktu Pesanan Diedit') : 'Diedit',
+            editedBy: data.updated_at ? (decoded(data.updated_by_name) ? 'Diedit oleh ' + decoded(data.updated_by_name) : 'Waktu Pesanan Diedit') : 'Diedit',
             locked: data.locked === true
         };
     }
