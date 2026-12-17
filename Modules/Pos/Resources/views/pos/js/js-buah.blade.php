@@ -771,7 +771,7 @@
                 const usedByOthers = this.calculateUsedStock(this.editItem.id) - (this.editItem.qty || 0);
                 const availableForEdit = (this.editItem.original_stock ?? 0) - usedByOthers;
 
-                if (this.editItem.original_stock !== undefined && parseFloat(this.editQty) > availableForEdit && this.editItem.typeProduct === 'product') {
+                if (this.editItem.original_stock !== undefined && parseFloat(this.editQty) > availableForEdit + 0.000001 && this.editItem.typeProduct === 'product') {
                     Swal.fire({
                         icon: 'warning',
                         title: 'Stok tidak mencukupi',
@@ -1047,7 +1047,7 @@
                             }
                             totalUsed -= oldUsed;
 
-                            if ((totalUsed + totalQtyNeed) > originalStock) {
+                            if ((totalUsed + totalQtyNeed) > originalStock + 0.000001) {
                                 stockErrors.push(`- ${productName} (Sisa stok: ${Math.round((originalStock - totalUsed) * 100) / 100})`);
                             }
                         }
@@ -1499,7 +1499,7 @@
                 }
                 
                 let currentStock = parseFloat(this.addProduct.stock_available) || 0;
-                if (parseFloat(this.addProduct.qty) > currentStock) {
+                if (parseFloat(this.addProduct.qty) > currentStock + 0.000001) {
                     Swal.fire({
                         icon: 'warning',
                         title: 'Stok tidak mencukupi',
@@ -3599,7 +3599,7 @@
                                 if (p == productId) totalUsed -= (parseFloat(editingItem.data.productsQty[i]) || 0) * (parseFloat(editingItem.qty) || 0);
                             });
                         }
-                        if ((totalUsed + entry.need) > entry.originalStock) {
+                        if ((totalUsed + entry.need) > entry.originalStock + 0.000001) {
                             stockErrors.push(`- ${entry.name} (Dibutuhkan: ${Math.round(entry.need * 100) / 100}, Sisa stok: ${Math.round((entry.originalStock - totalUsed) * 100) / 100})`);
                         }
                     });

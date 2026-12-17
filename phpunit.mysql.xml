@@ -61,6 +61,7 @@
             <file>./tests/Feature/PosDefaultPackagingTest.php</file>
             <file>./tests/Feature/PosDebtDiscountTest.php</file>
             <file>./tests/Feature/PosSellableProductListTest.php</file>
+            <file>./tests/Feature/PosExactStockTest.php</file>
             <file>./tests/Feature/DataHardenTest.php</file>
             <file>./tests/Feature/ReportDefectsTest.php</file>
             <file>./tests/Feature/OmzetTanpaOngkirTest.php</file>

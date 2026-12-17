@@ -14,6 +14,14 @@ use Modules\Transaction\Entities\ProductionParcelDetail;
  */
 class PosStockCheck
 {
+    /** Quantities are added up as floats (1.08 + 1.24 = 2.3200000000000003): a difference this small is not a shortage. */
+    private const FLOAT_TOLERANCE = 0.000001;
+
+    public static function isShort(float $available, float $required): bool
+    {
+        return $required - $available > self::FLOAT_TOLERANCE;
+    }
+
     /** Locks the products involved, then throws when the branch does not have what the sale needs. */
     public static function assertAvailable(PosModel $pos): void
     {
@@ -75,7 +83,7 @@ class PosStockCheck
         $stock = InventorySnapshot::stockAvailable(array_keys($required), $pos->branch_id);
         foreach ($required as $productId => $quantity) {
             $available = $stock[(int) $productId] ?? 0.0;
-            if ($available < $quantity) {
+            if (self::isShort($available, $quantity)) {
                 $name = Product::find($productId)->name ?? 'Produk #' . $productId;
                 throw new \Exception("Stok \"{$name}\" tidak mencukupi. Stok tersedia: {$available}, dibutuhkan: {$quantity}");
             }
