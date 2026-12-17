@@ -824,7 +824,7 @@ class PosController extends Controller
             foreach ($requiredStocks as $stockProductId => $requiredQty) {
                 $currentStock = $stockOf($stockProductId);
 
-                if ($currentStock < $requiredQty) {
+                if (PosStockCheck::isShort($currentStock, $requiredQty)) {
                     $product     = Product::find($stockProductId);
                     $productName = $product ? $product->name : 'Produk #' . $stockProductId;
                     throw new \Exception("Stok \"{$productName}\" tidak mencukupi. Stok tersedia: {$currentStock}, dibutuhkan: {$requiredQty}");

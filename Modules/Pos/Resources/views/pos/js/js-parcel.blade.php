@@ -236,7 +236,7 @@
                 let qty = Number(item.qty || 1);
                 const stockAvailable = Number(item.stock_available || 0);
                 
-                if (qty > stockAvailable && stockAvailable > 0) {
+                if (qty > stockAvailable + 0.000001 && stockAvailable > 0) {
                     Swal.fire({
                         icon: 'warning',
                         title: 'Stok tidak mencukupi',
@@ -572,7 +572,7 @@
                             totalUsed = posAppInstance.calculateUsedStock(productId);
                         }
 
-                        if ((totalUsed + totalQtyNeed) > originalStock) {
+                        if ((totalUsed + totalQtyNeed) > originalStock + 0.000001) {
                             const productName = item.displayName || item.name || `Produk #${productId}`;
                             const sisa = (originalStock - totalUsed).toFixed(2);
                             stockErrors.push(`- ${productName} (Dibutuhkan: ${totalQtyNeed}, Sisa stok: ${sisa})`);
@@ -761,7 +761,7 @@
                             diff: (totalUsed + totalQtyNeed) - originalStock
                         });
 
-                        if ((totalUsed + totalQtyNeed) > originalStock) {
+                        if ((totalUsed + totalQtyNeed) > originalStock + 0.000001) {
                             const productName = item.displayName || item.name || `Produk #${productId}`;
                             const sisa = (originalStock - totalUsed).toFixed(2);
                             stockErrors.push(`- ${productName} (Dibutuhkan: ${totalQtyNeed}, Sisa stok: ${sisa})`);
