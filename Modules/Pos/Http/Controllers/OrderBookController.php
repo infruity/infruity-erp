@@ -454,7 +454,11 @@ class OrderBookController extends Controller
         }
         $data = $query->orderBy('id', 'DESC');
         // dd($data);
+        // Default order: today first, then earlier days (newest to oldest); orders dated after today go to the bottom, nearest first.
+        $today = now()->toDateString();
+
         return DataTables::of($data)
+            ->orderColumn('date', 'CASE WHEN `date` > ? THEN 1 ELSE 0 END ASC, CASE WHEN `date` > ? THEN `date` END ASC, `date` DESC, id DESC', [$today, $today])
             ->filter(function ($q) use ($request) {
                 $search = trim($request->input('search.value'));
 

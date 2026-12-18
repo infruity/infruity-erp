@@ -93,4 +93,12 @@ final class OrderBookFormUiContractTest extends TestCase
         $this->assertStringContainsString("'order-book.create'", $root);
         $this->assertStringContainsString("'order-book.edit'", $root);
     }
+
+    public function test_list_orders_today_first_then_earlier_days_with_future_dates_last(): void
+    {
+        $source = file_get_contents(base_path('Modules/Pos/Http/Controllers/OrderBookController.php'));
+
+        $this->assertStringContainsString("orderColumn('date', 'CASE WHEN `date` > ? THEN 1 ELSE 0 END ASC", $source);
+        $this->assertStringContainsString('`date` DESC, id DESC', $source);
+    }
 }
