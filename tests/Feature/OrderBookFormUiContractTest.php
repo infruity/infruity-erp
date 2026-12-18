@@ -98,7 +98,7 @@ final class OrderBookFormUiContractTest extends TestCase
     {
         $source = file_get_contents(base_path('Modules/Pos/Http/Controllers/OrderBookController.php'));
 
-        $this->assertStringContainsString("orderColumn('date', 'CASE WHEN `date` > ? THEN 1 ELSE 0 END ASC", $source);
+        $this->assertStringContainsString("->order(fn (\$q) => \$q->orderByRaw('CASE WHEN `date` > ? THEN 1 ELSE 0 END ASC", $source);
         $this->assertStringContainsString('`date` DESC, id DESC', $source);
     }
 }
