@@ -71,8 +71,32 @@
         .order-book-workspace .order-book-mobile-search .erp-mobile-search__filter { color:#9ca3af; }
         .order-book-workspace .erp-record__avatar { position:relative; overflow:visible; }
         .order-book-workspace .order-book-record__parcel { position:absolute; right:-4px; bottom:-4px; display:flex; width:18px; height:18px; align-items:center; justify-content:center; border-radius:999px; background:#fff; box-shadow:0 0 0 1px #fff, 0 1px 2px rgba(0,0,0,.12); }
+        /* Compact rows and search, same scale as the Kasir / POS list. */
+        .order-book-workspace .erp-workspace-toolbar { padding:10px 14px; }
+        .order-book-workspace .erp-workspace-toolbar .order-book-mobile-search .erp-mobile-search { height:36px; }
+        .order-book-workspace .erp-record__head { height:46px; min-height:46px; gap:10px; padding:10px 14px; }
+        .order-book-workspace .erp-record__avatar { width:26px; height:26px; border-radius:8px; font-size:9px; }
+        .order-book-workspace .erp-record__title { font-size:11px; line-height:13px; }
+        .order-book-workspace .order-book-record__phone { font-size:10px; }
+        .order-book-workspace .erp-record__meta { margin-top:0; font-size:10px; line-height:12px; }
+        .order-book-workspace .erp-record__meta i { margin-right:3px; font-size:10px; vertical-align:-1px; }
+        .order-book-workspace .order-book-record__summary { margin:0 0 0 10px; gap:0; }
+        .order-book-workspace .order-book-record__status { font-size:10px; line-height:13px; }
+        .order-book-workspace .order-book-record__invoice { font-size:10px; line-height:12px; }
+        /* Show the creator's full name: the column grows to half the row, and only a very long name wraps (the row then grows). */
+        .order-book-workspace .erp-record__head { height:auto; }
+        .order-book-workspace .order-book-record__summary { width:auto; min-width:120px; max-width:50%; flex:none; }
+        .order-book-workspace .order-book-record__invoice { max-width:none; overflow:visible; text-overflow:clip; white-space:normal; overflow-wrap:anywhere; text-align:right; }
+        .order-book-workspace .order-book-record__parcel { right:-5px; bottom:-5px; width:12px; height:12px; }
+        .order-book-workspace .erp-record__avatar .order-book-record__parcel i { width:8px; height:8px; font-size:6px; }
         .order-book-workspace .order-book-record__parcel i { display:flex; width:14px; height:14px; align-items:center; justify-content:center; border-radius:999px; background:#f59e0b; color:#fff; font-size:9px; }
     }
+    /* Swipe a row left to reveal "Hapus"; the popup no longer carries it. */
+    .order-book-workspace .erp-record-list { overflow-x:clip; }
+    .order-book-workspace .erp-record.is-swipable { position:relative; overflow:visible; touch-action:pan-y; user-select:none; transition:transform .2s ease-out; }
+    .order-book-workspace .erp-record.is-swipable.is-swiped { transform:translateX(-72px); }
+    .order-book-workspace .order-book-swipe-delete { position:absolute; top:0; bottom:0; left:100%; display:flex; width:72px; flex-direction:column; align-items:center; justify-content:center; gap:2px; border:0; background:#ef4444; color:#fff; font-size:16px; }
+    .order-book-workspace .order-book-swipe-delete span { font-size:10px; font-weight:700; }
 </style>
 <x-erp.workspace count-table="pos-table" count-noun="pesanan" class="order-book-workspace" title="Pesanan" subtitle="Kelola pesanan dan lihat rincian transaksi."
     x-data="orderBookFilterSheet()"
@@ -315,13 +339,14 @@
                     const meta = record.querySelector('.erp-record__meta');
                     const head = record.querySelector('.erp-record__head');
                     if (!row || !title || !avatar || !meta || !head) return;
+                    addSwipeDelete(record, row);
 
                     const dateCell = row.cells[1];
-                    const date = dateCell.querySelector('.text-muted')?.textContent.trim() || '';
+                    const orderDate = dateCell.querySelector('.order-book-for')?.textContent.trim() || '-';
                     const statusText = dateCell.querySelector('.badge')?.textContent.trim() || '';
                     const rowData = dataTable.row(row).data() || {};
                     const customerName = title.textContent.trim();
-                    const formattedDate = orderBookReferenceUi.formatDate(date);
+                    const formattedDate = orderDate === '-' ? '-' : orderBookReferenceUi.formatDate(orderDate);
                     const status = orderBookReferenceUi.status(statusText || rowData.status);
                     const invoice = orderBookReferenceUi.invoice(status, rowData.pos, rowData.invoice_number);
                     const signature = JSON.stringify([index, customerName, formattedDate, status, invoice]);
@@ -340,7 +365,16 @@
                         badge.innerHTML = '<i class="ph-fill ph-gift" role="img" aria-label="Ada Parcel"></i>';
                         avatar.append(badge);
                     }
-                    meta.textContent = formattedDate;
+                    // The calendar icon says the date is the day the order is for, as Pengiriman does for its schedule.
+                    meta.textContent = '';
+                    if (formattedDate !== '-') {
+                        const calendar = document.createElement('i');
+                        calendar.className = 'ph ph-calendar-blank';
+                        calendar.setAttribute('aria-hidden', 'true');
+                        meta.append(calendar);
+                    }
+                    meta.append(document.createTextNode(formattedDate));
+                    meta.title = 'Tanggal pesanan';
                     const phoneMatch = customerName.match(/^(.*?)\s*(\(\d{3,4}\))$/);
                     if (phoneMatch && !title.querySelector('.order-book-record__phone')) {
                         const phone = document.createElement('span');
@@ -365,9 +399,10 @@
                     const invoiceNode = summary.querySelector('.order-book-record__invoice');
                     statusNode.className = `order-book-record__status order-book-record__status--${status === 'Selesai' ? 'done' : status === 'Proses' ? 'process' : 'pending'}`;
                     statusNode.textContent = status;
-                    const staff = String(rowData.created_by_name || rowData.user?.nm_user || '').toLowerCase().replace(/\b\w/g, letter => letter.toUpperCase()) || '-';
+                    // DataTables sends the name HTML-escaped (Wa&#039;Id); it is set as text below, so decode it first.
+                    const staff = decodeEntities(String(rowData.created_by_name || rowData.user?.nm_user || '')).toLowerCase().replace(/\b\w/g, letter => letter.toUpperCase()) || '-';
                     invoiceNode.textContent = staff;
-                    head.setAttribute('aria-label', `Pesanan ${customerName}. ${formattedDate}. Status ${status}. Dibuat oleh ${staff}. Buka detail dan aksi.`);
+                    head.setAttribute('aria-label', `Pesanan ${customerName}. ${formattedDate === '-' ? 'Tanpa tanggal' : `Untuk ${formattedDate}`}. Status ${status}. Dibuat oleh ${staff}. Buka detail dan aksi.`);
                 });
             }
 
@@ -451,6 +486,60 @@
                 }
             });
         }
+
+        function decodeEntities(value) {
+            const box = document.createElement('textarea');
+            box.innerHTML = value;
+            return box.value;
+        }
+
+        // Only a row whose action column offers Hapus (not locked to a POS sale) can be swiped.
+        function addSwipeDelete(record, row) {
+            const original = row.cells[row.cells.length - 1].querySelector('.dropdown-menu a[onclick^="deleteProduct("]');
+            record.classList.toggle('is-swipable', !!original);
+            record.querySelector(':scope > .order-book-swipe-delete')?.remove();
+            if (!original) return;
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.className = 'order-book-swipe-delete';
+            button.setAttribute('aria-label', 'Hapus pesanan');
+            button.innerHTML = '<i class="ph-bold ph-trash" aria-hidden="true"></i><span>Hapus</span>';
+            button.addEventListener('click', () => original.click());
+            record.append(button);
+        }
+
+        (function () {
+            let swipe = null;
+            let swipedAt = 0;
+            const recordOf = event => event.target.closest?.('.order-book-workspace article.erp-record');
+            const closeSwiped = except => document.querySelectorAll('.order-book-workspace .erp-record.is-swiped')
+                .forEach(record => { if (record !== except) record.classList.remove('is-swiped'); });
+            window.addEventListener('pointerdown', event => {
+                const record = recordOf(event);
+                swipe = record?.classList.contains('is-swipable') && !event.target.closest('.order-book-swipe-delete')
+                    ? { record, x: event.clientX, y: event.clientY } : null;
+            });
+            window.addEventListener('pointermove', event => {
+                if (!swipe) return;
+                const dx = event.clientX - swipe.x;
+                if (Math.abs(dx) < 35 || Math.abs(dx) < Math.abs(event.clientY - swipe.y)) return;
+                closeSwiped(swipe.record);
+                swipe.record.classList.toggle('is-swiped', dx < 0);
+                swipedAt = Date.now();
+            });
+            ['pointerup', 'pointercancel'].forEach(name => window.addEventListener(name, () => { swipe = null; }));
+            // On window, capture phase, so it runs before the detail popup's own document listener: the click that ends a
+            // swipe, or a tap while a row is open, must not open the popup.
+            window.addEventListener('click', event => {
+                if (!recordOf(event)) return;
+                if (event.target.closest('.order-book-swipe-delete')) { closeSwiped(); return; }
+                const justSwiped = Date.now() - swipedAt < 400;
+                if (!justSwiped && !document.querySelector('.order-book-workspace .erp-record.is-swiped')) return;
+                if (!justSwiped) closeSwiped();
+                event.preventDefault();
+                event.stopPropagation();
+            }, true);
+        })();
 
         function deleteProduct(id) {
             Swal.fire({

@@ -452,9 +452,13 @@ class OrderBookController extends Controller
         if ($request->has('cabang_filter') && $request->cabang_filter !== 'all') {
             $query->where('branch_id', $request->cabang_filter);
         }
-        $data = $query->orderBy('id', 'DESC');
+        $data = $query;
         // dd($data);
+        // Default order: today first, then earlier days (newest to oldest); orders dated after today go to the bottom, nearest first.
+        $today = now()->toDateString();
+
         return DataTables::of($data)
+            ->order(fn ($q) => $q->orderByRaw('CASE WHEN `date` > ? THEN 1 ELSE 0 END ASC, CASE WHEN `date` > ? THEN `date` END ASC, `date` DESC, id DESC', [$today, $today]))
             ->filter(function ($q) use ($request) {
                 $search = trim($request->input('search.value'));
 
@@ -531,6 +535,9 @@ class OrderBookController extends Controller
             })
             ->addColumn('date', function ($item) {
                 $html = '<span class="text-muted d-block fs-8">' . date('d M Y H:i', strtotime($item->created_at)) . '</span>';
+                // The list shows the day the order is for; the created time above is what the detail popup shows.
+                $for = $item->date ? \Carbon\Carbon::parse($item->date)->locale('id')->translatedFormat('D, d M Y') : '-';
+                $html .= '<span class="order-book-for d-block fs-7">' . $for . '</span>';
                 if ($item->status == 'draft') {
                     $html .= '<span class="badge badge-light-danger">Pending</span>';
                 } else if ($item->status == 'done') {
