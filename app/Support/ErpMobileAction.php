@@ -74,7 +74,7 @@ class ErpMobileAction
             'url' => $url,
             'canCreate' => $canCreate,
             'opensModal' => $opensModal,
-            'showPosShortcut' => check_access('pos.create'),
+            'showPosShortcut' => check_access('pos.index'),
         ];
     }
 
