@@ -163,6 +163,17 @@
             .stock-balance.is-empty { color:#9ca3af; }
             .stock-balance.is-low { color:#b45309; }
             .stock-balance small { font-weight:400; line-height:15px; }
+            /* Same density as the Kasir / POS list: 46px rows, 26px avatar, 11px names. */
+            .stock-toolbar { padding:10px 14px; }
+            .stock-search { height:36px; }
+            .stock-row { gap:10px; min-height:46px; padding:10px 14px; }
+            .stock-icon { width:26px; height:26px; border-radius:8px; font-size:10px; }
+            .stock-name { font-size:11px; line-height:13px; }
+            .stock-meta { margin-top:1px; line-height:12px; }
+            .stock-hpp, .stock-unit { font-size:10px; line-height:12px; }
+            .stock-balance { font-size:11px; line-height:13px; }
+            .stock-balance small { font-size:9px; line-height:12px; }
+            .stock-more { padding:10px 14px; }
         }
 
     </style>
