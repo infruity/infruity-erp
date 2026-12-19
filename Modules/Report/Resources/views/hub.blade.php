@@ -62,6 +62,11 @@
                 padding: 20px 20px calc(100px + env(safe-area-inset-bottom));
             }
             .erp-report-card { flex: 1 0 auto; }
+            /* Same density as the Kasir / POS list: 46px rows, small type. */
+            .erp-report-row { min-height: 46px; gap: 10px; padding: 0 14px; }
+            .erp-report-label { font-size: 12px; }
+            .erp-report-value { font-size: 10px; }
+            .erp-report-chevron { font-size: 16px; }
         }
         @media (min-width: 768px) {
             .erp-report-row { min-height: 62px; padding: 0 24px; }
