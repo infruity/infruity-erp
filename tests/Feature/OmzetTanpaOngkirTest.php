@@ -82,6 +82,18 @@ final class OmzetTanpaOngkirTest extends TestCase
         }
     }
 
+    public function test_customer_report_and_transaction_views_leave_shipping_out(): void
+    {
+        $this->salesWithShipping('2001-04-09');
+        $this->sale('2001-04-09', 900000, shipping: 15000, netShipping: 15000, status: 'draft');
+
+        $report = DB::table('vw_customer_report')->where('id_customer', $this->customer)->first();
+        $this->assertEquals([600000, 6], [(float) $report->total_transaksi, (int) $report->jumlah_transaksi]);
+
+        $rows = DB::table('vw_customer_transaction')->where('branch_id', $this->branch);
+        $this->assertEquals([600000, 594000, 6], [(float) $rows->sum('total'), (float) $rows->sum('profit'), $rows->count()]);
+    }
+
     public function test_shipping_never_pushes_revenue_below_zero_or_above_the_total(): void
     {
         // A discount larger than the shipping cost leaves no shipping in the total; nothing more is taken away.

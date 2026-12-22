@@ -115,7 +115,12 @@ SELECT
     c.name AS nama_customer,
     c.type AS type_customer,
     COUNT(t.id) AS jumlah_transaksi,
-    SUM(t.total) AS total_transaksi,
+    -- Revenue leaves out the shipping inside the total (see PosDiscount::revenueSql).
+    SUM(GREATEST(COALESCE(t.total, 0) - GREATEST(COALESCE(t.ongkir, 0) - (CASE
+            WHEN COALESCE(t.ongkir_discount, 0) > 0
+                 AND (t.ongkir_discount_type = 'percent' OR (t.ongkir_discount_type IS NULL AND t.ongkir_discount <= 100))
+            THEN COALESCE(t.ongkir, 0) * t.ongkir_discount / 100
+            ELSE COALESCE(t.ongkir_discount, 0) END), 0), 0)) AS total_transaksi,
     MAX(t.date) AS transaksi_terbaru,
     DATEDIFF(CURDATE(), MAX(t.date)) AS recency
 FROM customer c
