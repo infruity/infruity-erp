@@ -303,7 +303,7 @@ class MobileReportController extends Controller
             $sort->selectRaw("t.date as date, t.branch_id, t.created_at as tx_date, t.invoice_number as invoice, root.name as name, NULL as courier_id, 'Sortir Barang Buang' as type")
                 ->selectRaw('-COALESCE(d.subtotal, 0) as amount, 0 as revenue, 0 as hpp, COALESCE(d.subtotal, 0) as correction, d.quantity as quantity, 1 as item_count, COALESCE(d.subtotal, 0) as gross_amount, 0 as product_discount, 0 as prorata_discount, NULL as unit_price, 0 as unit_hpp');
 
-            $opnameValue = '(o.difference * COALESCE(o.hpp, o.avg_price, 0))';
+            $opnameValue = '(o.difference * o.avg_price)'; // avg_price is the HPP locked at Submit
             $opname = DB::table('stock_opname as o')
                 ->leftJoin('product_child as pc', 'o.product_id', '=', 'pc.product_id')
                 ->join('products as root', 'root.id', '=', DB::raw('COALESCE(pc.parent_id, o.product_id)'))
