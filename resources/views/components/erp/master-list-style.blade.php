@@ -52,5 +52,25 @@
         /* Form fields of the Master sheets: 16px labels and the reference's lighter red star */
         .erp-field__label { line-height: 16px; }
         .erp-field__req { color: #f87171; }
+        /* Compact list, same density as Pesanan / Pengiriman. */
+        .erp-mobile-search-shell { padding: 10px 14px; }
+        .erp-mobile-search { height: 36px; }
+        .mobile-list-edge-fade button.w-full { gap: 10px; padding: 10px 14px; }
+        .mobile-list-edge-fade button.w-full > span:first-child { width: 26px; height: 26px; border-radius: 8px; font-size: 10px; }
+        .mobile-list-edge-fade button.w-full .text-sm { font-size: 11px; line-height: 13px; }
+        .mobile-list-edge-fade button.w-full [class*="text-[11px]"] { font-size: 10px; line-height: 12px; }
+        /* Produk: parent rows and their variant rows. */
+        #products-table [class*="min-h-[64px]"] { min-height: 46px; gap: 10px; padding: 10px 14px; }
+        #products-table [class*="min-h-[64px]"] > div:first-child { width: 26px; height: 26px; border-radius: 8px; }
+        #products-table .product-detail-trigger.block { padding: 0; font-size: 11px; line-height: 13px; }
+        #products-table [class*="min-h-[64px]"] .truncate.text-xs { margin-top: 1px; font-size: 10px; line-height: 12px; }
+        #products-table [class*="min-h-[64px]"] > span { font-size: 10.5px; line-height: 12px; }
+        #products-table [class*="min-h-[64px]"] > span > span { font-size: 10px; }
+        #products-table [class*="ml-[34px]"] { margin-left: 27px; }
+        #products-table [class*="ml-[34px]"] > .product-detail-row { min-height: 32px; }
+        #products-table [class*="ml-[34px]"] .truncate { padding-left: 22px; font-size: 11px; }
+        #products-table [class*="ml-[34px]"] .rounded-lg { height: 22px; padding: 0 6px; font-size: 10.5px; line-height: 14px; }
+        #products-table [class*="ml-[34px]"] .rounded-lg > span { font-size: 10px; }
+        #products-table [class*="ml-[34px]"] > .product-detail-row > span.absolute { width: 18px; }
     }
 </style>

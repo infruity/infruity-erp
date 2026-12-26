@@ -35,6 +35,7 @@ body:has(.transfer-list-page) main > .animate-fade-in-up { animation:none; }
 .transfer-list-state p { max-width:280px; margin:0; color:#6b7280; font-size:12px; line-height:1.7; }
 .transfer-text-button { border:0; padding:4px; background:transparent; color:#0b595b; font:inherit; font-size:12px; font-weight:600; text-decoration:underline; cursor:pointer; }
 .transfer-load-more { padding:16px 20px; }
+@media (max-width:767.98px) { .transfer-load-more { padding:8px 14px 12px; } }
 .transfer-list-count { margin:0; padding:16px; color:#6b7280; font-size:11px; text-align:center; }
 .transfer-overlay { position:fixed; inset:0; z-index:1100; display:flex; align-items:center; justify-content:center; padding:16px; background:transparent; }
 .transfer-overlay > .transfer-backdrop { position:absolute; inset:0; background:rgba(0,0,0,.6); }
@@ -59,6 +60,17 @@ body:has(.transfer-list-page) main > .animate-fade-in-up { animation:none; }
     .transfer-row { display:flex; justify-content:space-between; gap:12px; padding:12px 16px; }
     .transfer-row-branch { flex:1; }
     .transfer-row-amount { flex:none; max-width:35%; }
+    /* Compact mobile list, same density as Pesanan / Pengiriman. */
+    .transfer-toolbar { padding:10px 14px; }
+    .transfer-search { height:36px; }
+    .transfer-row { gap:10px; padding:10px 14px; }
+    .transfer-row-branch { gap:10px; }
+    .transfer-branch-avatar { width:26px; height:26px; border-radius:8px; font-size:10px; line-height:1; }
+    .transfer-branch-name { font-size:11px; line-height:13px; font-weight:600; }
+    .transfer-row-date { margin-top:2px; font-size:10px; line-height:12px; color:#9ca3af; }
+    .transfer-row-amount { font-size:10px; line-height:13px; }
+    .transfer-row-status { font-weight:700; line-height:13px; }
+    .transfer-row-total { margin-top:2px; font-size:11px; line-height:13px; }
 }
 
 .transfer-row-total { font-size:11px; }
@@ -118,14 +130,19 @@ body:has(.transfer-list-page) main > .animate-fade-in-up { animation:none; }
 }
 
 /* Row type, measured on the reference at 400px. */
+/* Larger line heights only from tablet up; the phone list keeps the compact Kasir / POS ones above. */
+@media (min-width:768px) {
 .transfer-branch-name { line-height:16px; }
-.transfer-row-date { margin-top:2px; color:#9ca3af; line-height:16.5px; }
+.transfer-row-date { margin-top:2px; line-height:16.5px; }
+.transfer-row-status { line-height:16px; }
+.transfer-row-total { margin-top:2px; font-size:12px; line-height:16px; }
+}
+.transfer-row-date { color:#9ca3af; }
 .transfer-row-status-line { display:flex; align-items:center; justify-content:flex-end; gap:4px; }
 .transfer-row-warning { flex:none; color:#f59e0b; font-size:14px; line-height:1; }
-.transfer-row-status { line-height:16px; }
+.transfer-row-status { font-weight:700; }
 .transfer-row-status.is-pending { color:#f97316; }
 .transfer-row-status.is-final { color:#059669; font-weight:700; }
-.transfer-row-total { margin-top:2px; font-size:12px; line-height:16px; }
 .transfer-row.has-deficit { background:rgba(255,251,235,.2); }
 @media (max-width:767.98px) { .transfer-row { border-bottom:0; border-top:1px solid #f3f4f6; } }
 

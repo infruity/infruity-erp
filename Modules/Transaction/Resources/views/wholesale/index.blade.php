@@ -78,7 +78,7 @@
             </header>
             <x-erp.list-count noun="pengadaan" shown-id="wholesale-count-shown" total-id="wholesale-count-total" />
 
-            <div class="mobile-list-edge-fade min-h-0 flex-1 overflow-auto pb-24 md:pb-0">
+            <div class="mobile-list-edge-fade min-h-0 flex-1 overflow-auto pb-24 md:pb-0" style="--mobile-list-fade-top:0px">
                 <table id="wholesale-table" class="w-full text-sm" width="100%">
                     <thead>
                         <tr class="text-left text-[11px] font-semibold uppercase tracking-wide text-gray-400">
@@ -93,7 +93,7 @@
                     </thead>
                     <tbody></tbody>
                 </table>
-                <div id="wholesale-load-more" data-load-more class="hidden px-5 py-4 xl:hidden"><x-erp.load-more id="wholesale-load-more-button">Muat <span id="wholesale-load-more-count">20</span> Pengadaan Lagi</x-erp.load-more></div>
+                <div id="wholesale-load-more" data-load-more class="hidden px-5 py-4 max-md:px-[14px] max-md:pb-3 max-md:pt-2 xl:hidden"><x-erp.load-more id="wholesale-load-more-button">Muat <span id="wholesale-load-more-count">20</span> Pengadaan Lagi</x-erp.load-more></div>
             </div>
         </section>
 
@@ -259,6 +259,17 @@
             .wholesale-status-badge { font-size:12px; font-weight:600; line-height:16px; }
             .wholesale-status-badge.is-complete { color:#059669; font-weight:700; }
             .wholesale-status-total { font-size:12px; font-weight:700; line-height:16px; }
+            /* Compact mobile list, same density as Pesanan / Pengiriman. */
+            .wholesale-search-shell { padding:10px 14px; }
+            .wholesale-search-shell .erp-mobile-search { height:36px; }
+            #wholesale-table tbody tr { padding:10px 14px; }
+            .wholesale-order-avatar { width:26px; height:26px; border-radius:8px; font-size:10px; line-height:1; }
+            .wholesale-order-cell { gap:10px; }
+            .wholesale-order-number { font-size:11px; line-height:13px; font-weight:600; }
+            .wholesale-order-subtitle { font-size:10px; line-height:12px; }
+            .wholesale-status-badge { font-size:10px; line-height:13px; font-weight:700; }
+            .wholesale-status-badge.is-draft, .wholesale-status-badge.is-posting, .wholesale-status-badge.is-muted { color:#6b7280; }
+            .wholesale-status-total { font-size:11px; line-height:13px; }
         }
         @media (max-width:359px) {
             #wholesale-table tbody tr { grid-template-columns:minmax(0,1fr) minmax(104px,auto); gap:3px 8px; padding-right:12px; padding-left:12px; }

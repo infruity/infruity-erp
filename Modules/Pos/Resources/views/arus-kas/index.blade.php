@@ -151,7 +151,17 @@
         .arus-kas-row__icon.border-gray-200 { border-color:#e5e7eb; color:#9ca3af; }
         .arus-kas-row__icon.border-emerald-200\/80 { border-color:rgba(167,243,208,.8); }
         .arus-kas-row__icon.border-rose-200\/80 { border-color:rgba(254,205,211,.8); }
-        .arus-kas-row__icon svg { width:16px; height:16px; }
+        .arus-kas-row__icon svg { width:14px; height:14px; }
+        /* Compact mobile list, same density as Pesanan / Pengiriman. */
+        .arus-kas-mobile-search.erp-mobile-search-shell { padding:10px 14px; }
+        .arus-kas-mobile-search .erp-mobile-search { height:36px; }
+        .arus-kas-search { height:36px; }
+        .arus-kas-page .arus-kas-row { min-height:46px; gap:10px; padding:10px 14px; }
+        .arus-kas-row__icon { width:26px; height:26px; }
+        .arus-kas-row__title { font-size:11px; line-height:13px; }
+        .arus-kas-row__date { margin-top:1px; font-size:10px; line-height:12px; }
+        .arus-kas-row__status { font-size:10px; line-height:13px; }
+        .arus-kas-row__total { font-size:10.5px; line-height:12px; }
         /* Form (reference, px): branch card with border, items card 24px below, 14px heading, 12px text. */
         .arus-kas-form-scroll { padding-top:16px; }
         .arus-kas-form-branch { min-height:100px; border:1px solid rgba(229,231,235,.9); }

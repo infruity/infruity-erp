@@ -34,6 +34,7 @@ body:has(.sortir-list-page) main > .animate-fade-in-up { animation:none; }
 .sortir-list-state p { max-width:280px; margin:0; color:#6b7280; font-size:12px; line-height:1.7; }
 .sortir-text-button { border:0; padding:4px; background:transparent; color:#0b595b; font:inherit; font-size:12px; font-weight:600; text-decoration:underline; cursor:pointer; }
 .sortir-load-more { padding:16px 20px; }
+@media (max-width:767.98px) { .sortir-load-more { padding:8px 14px 12px; } }
 .sortir-list-count { margin:0; padding:16px; color:#9ca3af; font-size:11px; text-align:center; }
 .sortir-overlay { position:fixed; inset:0; z-index:1100; display:flex; align-items:center; justify-content:center; padding:16px; background:rgba(0,0,0,.6); }
 .sortir-dialog { outline:none; position:relative; width:100%; max-width:384px; max-height:92dvh; overflow:hidden; border:1px solid #f3f4f6; border-radius:16px; background:#fff; color:#1f2937; box-shadow:0 20px 25px -5px rgba(0,0,0,.1),0 8px 10px -6px rgba(0,0,0,.1); display:flex; flex-direction:column; }
@@ -65,6 +66,17 @@ body:has(.sortir-list-page) main > .animate-fade-in-up { animation:none; }
     .sortir-row { display:flex; justify-content:space-between; gap:12px; padding:12px 16px; }
     .sortir-row-branch { flex:1; }
     .sortir-row-amount { flex:none; max-width:35%; }
+    /* Compact phone list, same density as Kasir / POS: 48px rows, 26px avatar, 11px names. */
+    .sortir-toolbar { padding:10px 14px; }
+    .sortir-search { height:36px; }
+    .sortir-row { gap:10px; padding:10px 14px; }
+    .sortir-row-branch { gap:10px; }
+    .sortir-branch-avatar { width:26px; height:26px; border-radius:8px; font-size:10px; line-height:1; }
+    .sortir-branch-name { font-size:11px; line-height:13px; font-weight:600; }
+    .sortir-row-date { margin-top:2px; font-size:10px; line-height:12px; }
+    .sortir-row-amount { font-size:10px; line-height:13px; }
+    .sortir-row-status { font-weight:700; line-height:13px; }
+    .sortir-row-total { margin-top:2px; font-size:11px; line-height:13px; }
 }
 
 /* Phone list, measured against the Sortir Barang reference at 400px. */
@@ -76,12 +88,12 @@ body:has(.sortir-list-page) main > .animate-fade-in-up { animation:none; }
     .sortir-icon-button { color:#9ca3af; }
     .sortir-icon-button.is-active { color:#0b595b; background:#ecfdf5; }
     .sortir-row { border-top:1px solid #f3f4f6; border-bottom:0; }
-    .sortir-branch-name { line-height:16px; }
-    .sortir-row-date { margin-top:2px; line-height:16.5px; }
+    .sortir-branch-name { line-height:13px; }
+    .sortir-row-date { margin-top:2px; line-height:12px; }
     .sortir-row-amount { display:flex; flex-direction:column; align-items:flex-end; gap:2px; }
-    .sortir-row-status { color:#9ca3af; line-height:16px; }
-    .sortir-row-status.is-final { color:#059669; font-weight:600; }
-    .sortir-row-total { margin-top:0; line-height:16px; font-weight:700; }
+    .sortir-row-status { color:#6b7280; line-height:13px; font-weight:700; }
+    .sortir-row-status.is-final { color:#059669; font-weight:700; }
+    .sortir-row-total { margin-top:0; font-size:11px; line-height:13px; font-weight:700; }
     .sortir-list-state { flex:1; min-height:0; gap:0; padding:16px; }
     .sortir-list-state > i, .sortir-state-icon { border-color:rgba(167,243,208,.8); background:rgba(236,253,245,.8); }
     .sortir-list-state h2 { margin:16px 0 0; font-size:14px; line-height:20px; }

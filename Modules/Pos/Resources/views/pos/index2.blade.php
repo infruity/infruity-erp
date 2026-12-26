@@ -83,9 +83,9 @@
         #pos-table td.dataTables_empty { grid-column:1 / -1; }
     }
     @media (max-width:767px) {
-        .pos-list-customer { font-size:12px; }
+        .pos-list-customer { font-size:11px; }
         .pos-list-customer .pos-list-phone { font-size:11px; }
-        .pos-list-sub { font-size:11px; }
+        .pos-list-sub { font-size:10px; }
         .pos-list-total { font-size:11px; }
         #pos-table tbody tr { padding:14.5px 16px; }
         #kt_content:has(.pos-list-page) { padding-inline:0 !important; }
@@ -97,7 +97,9 @@
         .pos-list-page .erp-workspace-content { min-height:0; overflow-y:auto; overscroll-behavior:contain; -webkit-overflow-scrolling:touch; }
         .pos-list-page .table-responsive { overflow:visible; }
         .pos-list-page .erp-workspace-heading { display:none; }
-        .pos-list-page .erp-workspace-toolbar { position:relative; z-index:25; padding:16px; background:#fff; }
+        .pos-list-page .erp-workspace-toolbar { position:relative; z-index:25; padding:10px 14px; background:#fff; }
+        .pos-toolbar-search .erp-mobile-search { height:36px; }
+        .pos-toolbar-search .erp-mobile-search__icon { font-size:16px; }
         /* Search field and list rows follow the Kasir / POS reference (measured at 400px). */
         .pos-toolbar-search .erp-mobile-search { gap:0; padding:0 6px 0 16px; }
         .pos-toolbar-search .erp-mobile-search { border-color:rgba(229,231,235,.8); }
@@ -106,16 +108,22 @@
         .pos-toolbar-search .erp-mobile-search__input { font-weight:500; }
         .pos-toolbar-search .erp-mobile-search__filter .icon-rounded { font-family:'Material Symbols Rounded'; font-size:20px; font-weight:300; line-height:1; }
         .pos-toolbar-search .erp-mobile-search__filter.is-active .icon-rounded { font-variation-settings:'FILL' 1, 'wght' 400; }
-        #pos-table tbody tr { box-sizing:border-box; height:67.5px; padding:12px 16px; align-items:start; }
-        .pos-list-row { align-items:flex-start; }
-        .pos-list-avatar-wrap { margin-top:4.3px; }
-        .pos-list-copy { gap:3px; margin-top:5.3px; }
-        .pos-list-customer { line-height:15px; }
+        #pos-table tbody tr { box-sizing:border-box; height:48px; padding:10px 14px; align-items:start; }
+        .pos-list-row { align-items:flex-start; gap:10px; }
+        #pos-table .pos-list-avatar { width:26px; height:26px; border-radius:8px; font-size:10px; }
+        .pos-list-avatar-wrap { margin-top:0; }
+        .pos-list-copy { gap:2px; margin-top:0; }
+        .pos-list-customer { line-height:13px; }
         .pos-list-customer .pos-list-phone { color:#9ca3af; line-height:14px; }
-        .pos-list-sub { color:#9ca3af; line-height:16.5px; }
-        .pos-list-status-cell { gap:5.5px; margin-top:7px; }
-        .pos-list-status { line-height:15px; }
-        .pos-list-total { line-height:15.5px; }
+        .pos-list-sub { color:#9ca3af; line-height:12px; }
+        .pos-list-status-cell { gap:2px; margin-top:0; }
+        .pos-list-status { font-size:10px; line-height:13px; }
+        .pos-list-total { font-size:11px; line-height:13px; }
+        /* DataTables leaves an empty footer row (info and paging are hidden) that adds 24px above the load-more button. */
+        #pos-table_wrapper > .row { display:none; }
+        .pos-list-more { padding:8px 14px 12px; }
+        .pos-list-more button { height:36px; gap:6px; border-radius:10px; font-size:12px; }
+        .pos-list-more button i { font-size:14px; }
     }
     @media (max-width:639px) {
         .erp-workspace-toolbar > .pos-add { display:none; }

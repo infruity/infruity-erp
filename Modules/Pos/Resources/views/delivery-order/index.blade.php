@@ -93,6 +93,21 @@
     .delivery-order-card__delivery[data-delivery-state="received"] { color:#059669; }
     .delivery-order-card__delivery[data-delivery-state="unreceived"] { color:#e11d48; }
     .delivery-order-card__courier { max-width:120px; margin-top:2px; overflow:hidden; color:#6b7280; font-size:11px; font-weight:400; line-height:16.5px; text-overflow:ellipsis; white-space:nowrap; }
+    /* Compact rows and search, same scale as the Kasir / POS list. */
+    #delivery-order-page .erp-workspace-toolbar { padding:10px 14px; }
+    #delivery-order-page .erp-workspace-toolbar .erp-mobile-search { height:36px; }
+    .erp-collection[data-erp-collection="pos-table"] .delivery-order-card__head { min-height:46px; height:46px; gap:10px; padding:10px 14px; }
+    .delivery-order-card__customer { gap:10px; }
+    .delivery-order-card__avatar { width:26px; height:26px; flex-basis:26px; border-radius:8px; font-size:9px; }
+    .delivery-order-card__payment { right:-3px; bottom:-3px; width:12px; height:12px; }
+    .delivery-order-card__payment i { font-size:7px; }
+    .delivery-order-card__copy, .delivery-order-card__status { padding-top:0; }
+    .delivery-order-card__title { font-size:11px; line-height:13px; }
+    .delivery-order-card__phone { font-size:10px; }
+    .delivery-order-card__schedule { margin-top:0; font-size:10px; line-height:12px; }
+    .delivery-order-card__schedule i { margin-right:3px; font-size:10px; }
+    .delivery-order-card__delivery { font-size:10px; line-height:13px; }
+    .delivery-order-card__courier { margin-top:0; font-size:10px; line-height:12px; }
 }
 </style>
 <x-erp.workspace count-table="pos-table" count-noun="pengiriman" id="delivery-order-page" title="Pengiriman" subtitle="Kelola pengiriman dan lihat rincian transaksi."><x-slot:toolbar><div class="erp-search d-none d-md-flex"><i class="ph ph-magnifying-glass" aria-hidden="true"></i><input type="search" id="search-desktop" data-kt-ecommerce-product-filter="search" aria-label="Cari nama pelanggan, kurir, atau 4 digit HP" placeholder="Cari..."></div><x-erp.mobile-search class="d-md-none erp-mobile-search-shell--fill"><x-slot:input><input type="search" id="search" data-kt-ecommerce-product-filter="search" aria-label="Cari nama pelanggan, kurir, atau 4 digit HP" placeholder="Cari..." class="erp-mobile-search__input"></x-slot:input><x-slot:clear><button type="button" data-delivery-order-mobile-search-clear aria-label="Hapus pencarian" class="erp-mobile-search__clear" hidden><i class="ph-bold ph-x text-xs" aria-hidden="true"></i></button></x-slot:clear><x-slot:filter><button type="button" data-delivery-order-mobile-filter-trigger aria-label="Filter pengiriman" aria-haspopup="dialog" aria-controls="delivery-order-filter-sheet" aria-expanded="false" aria-pressed="false" class="erp-mobile-search__filter"><span class="icon-rounded" aria-hidden="true">tune</span><span class="erp-mobile-search__filter-dot" data-delivery-order-mobile-filter-dot hidden></span></button></x-slot:filter></x-erp.mobile-search><a href="{{ route('pos.create') }}" class="erp-action erp-action--primary d-none d-sm-inline-flex" aria-label="Tambah pengiriman lewat POS"><i class="ph ph-plus" aria-hidden="true"></i><span>Tambah Pengiriman</span></a><button type="button" class="erp-action delivery-order-filter-trigger d-none d-md-inline-flex" data-delivery-order-filter-trigger aria-haspopup="dialog" aria-controls="delivery-order-filter-sheet" aria-expanded="false" aria-label="Filter pengiriman" aria-pressed="false"><i class="ph ph-sliders-horizontal" aria-hidden="true"></i><span id="active-branch-button-label">Filter</span></button><div class="menu menu-sub menu-sub-dropdown w-300px w-md-325px delivery-order-filter-menu"
