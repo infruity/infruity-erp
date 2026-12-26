@@ -30,6 +30,7 @@ final class LedgerCache
         'pos_transaction', 'pos_transaction_detail',
         'sortir_transaction', 'sortir_transaction_detail',
         'transfer', 'transfer_detail',
+        'hpp_adjustments', 'hpp_adjustment_items',
         'product_child', 'products', 'product_units', 'branch',
     ];
 

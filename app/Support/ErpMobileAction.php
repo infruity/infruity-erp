@@ -22,6 +22,7 @@ class ErpMobileAction
         [['transfer-pengirim.index'], 'transfer-pengirim.create', 'transfer-pengirim.create'],
         [['transfer-penerima.index'], 'transfer-pengirim.create', 'transfer-pengirim.create'],
         [['stock-opname.index'], null, 'stock-opname.create'],
+        [['hpp-adjustment.index'], 'hpp-adjustment.create', 'hpp-adjustment.store'],
         [['production.index'], 'production.create', 'production.create'],
         [['delivery-order'], 'pos.create', 'pos.create'],
         [['pos.index'], 'pos.create', 'pos.create'],

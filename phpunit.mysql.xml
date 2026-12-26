@@ -69,6 +69,7 @@
             <file>./tests/Feature/PosMoneyDefectsTest.php</file>
             <file>./tests/Feature/DocumentNumberTest.php</file>
             <file>./tests/Feature/RetiredStockEndpointsTest.php</file>
+            <file>./tests/Feature/HppAdjustmentTest.php</file>
         </testsuite>
     </testsuites>
     <groups>
