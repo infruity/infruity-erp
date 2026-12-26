@@ -91,6 +91,11 @@ class ErpMobileAction
                 continue;
             }
 
+            // Penyesuaian HPP is for the master account only, whatever the permission says.
+            if ($route === 'hpp-adjustment.create' && ! (config('features.hpp_adjustment') && RoleMenu::isMasterAccount())) {
+                return null;
+            }
+
             return $route && check_access($permission) ? route($route) : null;
         }
 

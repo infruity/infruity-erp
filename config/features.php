@@ -5,6 +5,9 @@
 | variable to true to bring one back.
 */
 return [
+    // Penyesuaian HPP, on unless switched off. Off only hides the pages: it changes no figure. To return to the HPP
+    // without adjustments run `php artisan hpp:batalkan-penyesuaian`.
+    'hpp_adjustment' => (bool) env('FEATURE_HPP_ADJUSTMENT', true),
     // TEMPORARY, for the trial period: every account with POS access may delete any sale of its branches, paid ones
     // included. Off by default; turn off again when the trial ends.
     'pos_trial_full_delete' => (bool) env('FEATURE_POS_TRIAL_FULL_DELETE', false),

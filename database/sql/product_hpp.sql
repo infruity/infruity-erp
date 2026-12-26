@@ -12,16 +12,72 @@
 --     stok keluar are losses, bahan produksi moves into the finished product.
 --   * Penyesuaian HPP (posted): no qty moves, the HPP is set to the new value
 --     and aset = saldo x HPP. The change is booked as nilai masuk or keluar.
---     Earlier rows keep their values. Same timestamp: after everything else.
+--     It covers effective_from (7 days before posting, 00:00) up to the posting
+--     moment: a row at effective_from, and one more after every pengadaan or
+--     produksi inflow inside that window, so the HPP stays at the new value.
+--     After posting, inflows average as usual. A newer posted adjustment of
+--     the same product replaces the older one from its own effective_from on.
 --   * At saldo 0 the HPP keeps its last value. It is never negative or NULL.
---   * Same timestamp: pengadaan first, then other inflows, opname, outflows.
+--   * Same timestamp: pengadaan first, then other inflows, penyesuaian, opname,
+--     outflows.
 --     Remaining ties are broken by transaction, variant and qty, so the
 --     order never changes between queries.
 --
 -- Note: no semicolons inside this file except the final one, the migrations
 -- split the file on them.
 CREATE OR REPLACE VIEW product_hpp AS
-WITH RECURSIVE ledger AS (
+WITH RECURSIVE adjusted AS (
+    SELECT
+        a.id,
+        a.code,
+        i.product_id,
+        i.new_hpp,
+        COALESCE(a.effective_from, a.created_at) AS effective_from,
+        a.created_at AS posted_at,
+        -- Where newer adjustments of the product take over (NULL: none).
+        MIN(COALESCE(a.effective_from, a.created_at)) OVER (
+            PARTITION BY i.product_id
+            ORDER BY a.created_at DESC, a.id DESC
+            ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING
+        ) AS replaced_from
+    FROM hpp_adjustments a
+    JOIN hpp_adjustment_items i ON i.hpp_adjustment_id = a.id
+    -- Second marker of App\Support\LedgerSql.
+    WHERE /*:adjustment_filter*/ a.status = 'posted'
+),
+
+-- The ledger product itself and its variants.
+adjusted_members AS (
+    SELECT x.*, x.product_id AS member_id FROM adjusted x
+    UNION ALL
+    SELECT x.*, c.product_id FROM adjusted x
+    JOIN product_child c ON c.parent_id = x.product_id
+),
+
+-- When each adjustment (re)sets the HPP. UNION, not UNION ALL: several inflows
+-- in one second need one row only. Same filters as transaction_stock.sql.
+adjustment_points AS (
+    SELECT id, code, product_id, new_hpp, replaced_from, effective_from AS at_time
+    FROM adjusted
+
+    UNION
+
+    SELECT m.id, m.code, m.product_id, m.new_hpp, m.replaced_from, w.created_at
+    FROM adjusted_members m
+    JOIN wholesale_product wp ON wp.product_id = m.member_id AND wp.quantity > 0
+    JOIN wholesale w ON w.id = wp.wholesale_id AND w.status = 'posting'
+    WHERE w.created_at BETWEEN m.effective_from AND m.posted_at
+
+    UNION
+
+    SELECT m.id, m.code, m.product_id, m.new_hpp, m.replaced_from, p.created_at
+    FROM adjusted_members m
+    JOIN production p ON p.product_id = m.member_id AND p.quantity > 0
+        AND p.status IN ('posting', 'complete')
+    WHERE p.created_at BETWEEN m.effective_from AND m.posted_at
+),
+
+ledger AS (
     SELECT
         COALESCE(pc.parent_id, b.product_id) AS product_id,
         b.date AS created_at,
@@ -63,19 +119,18 @@ WITH RECURSIVE ledger AS (
     UNION ALL
 
     SELECT
-        i.product_id,
-        a.created_at,
+        x.product_id,
+        x.at_time,
         CAST(0 AS DECIMAL(30, 6)),
-        CAST(i.new_hpp AS DECIMAL(30, 6)),
-        a.id,
+        CAST(x.new_hpp AS DECIMAL(30, 6)),
+        x.id,
         'penyesuaian_hpp',
         'hpp-adjustment',
-        a.code,
-        i.product_id
-    FROM hpp_adjustments a
-    JOIN hpp_adjustment_items i ON i.hpp_adjustment_id = a.id
-    -- Second marker of App\Support\LedgerSql.
-    WHERE /*:adjustment_filter*/ a.status = 'posted'
+        x.code,
+        x.product_id
+    FROM adjustment_points x
+    -- The newest posted adjustment decides from its effective_from on.
+    WHERE x.replaced_from IS NULL OR x.at_time < x.replaced_from
 ),
 
 ordered AS (
@@ -86,11 +141,11 @@ ordered AS (
             ORDER BY
                 l.created_at,
                 CASE
-                    WHEN l.trx_type = 'penyesuaian_hpp' THEN 5
+                    WHEN l.trx_type = 'penyesuaian_hpp' THEN 3
                     WHEN l.trx_type = 'pengadaan' THEN 1
                     WHEN l.qty_signed > 0 AND l.trx_type <> 'opname' THEN 2
-                    WHEN l.trx_type = 'opname' THEN 3
-                    ELSE 4
+                    WHEN l.trx_type = 'opname' THEN 4
+                    ELSE 5
                 END,
                 l.trx_id,
                 l.source_url,

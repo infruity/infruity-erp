@@ -57,6 +57,9 @@ class UserController extends Controller
         $data['nextAutoEmail'] = sprintf('OPR%03d@INFRUITY.COM', $nextOperatorNumber);
         $selectedRoleId = $request->query('role_id');
         $moduleDefinitions = config('constant.permissions', []);
+        if (! config('features.hpp_adjustment')) {
+            unset($moduleDefinitions['hpp-adjustment']);
+        }
         $data['users'] = User::withoutGlobalScope('is_aktif')->with('roleAssignments.role.roleMenu', 'branches.branch', 'permissionOverrides', 'staff')
             ->when($selectedRoleId, fn ($query) => $query->whereHas('roleAssignments', fn ($assignment) => $assignment->where('id_role', $selectedRoleId)))
             ->when($request->filled('q'), function ($query) use ($request) {

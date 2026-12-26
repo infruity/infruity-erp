@@ -8,6 +8,9 @@
 
 @php
     $permissionDefinitions = config('constant.permissions', []);
+    if (! config('features.hpp_adjustment')) {
+        unset($permissionDefinitions['hpp-adjustment']);
+    }
     $accessGroupDefinitions = [
         ['label' => 'Master', 'icon' => 'ph-folder', 'iconBg' => 'bg-emerald-50', 'iconColor' => 'text-emerald-500', 'modules' => [
             ['key' => 'products', 'label' => 'Produk'], ['key' => 'category', 'label' => 'Kategori'],

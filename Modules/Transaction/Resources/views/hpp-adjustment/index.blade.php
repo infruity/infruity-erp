@@ -68,12 +68,12 @@
 </style>
 
 <div class="contents hpp-page" x-data="hppAdjustmentPage(@js($adjustments))">
-    <x-erp.workspace title="Penyesuaian HPP" subtitle="Koreksi nilai HPP tanpa mengubah qty stok.">
+    <x-erp.workspace title="Penyesuaian HPP" subtitle="Koreksi nilai HPP tanpa mengubah qty stok, berlaku mundur 7 hari.">
         <x-slot:toolbar>
             <x-erp.mobile-search class="hpp-toolbar-search erp-mobile-search-shell--always-visible erp-mobile-search-shell--flush">
                 <x-slot:input><input x-model.debounce.200ms="search" type="search" class="erp-mobile-search__input" placeholder="Cari..." autocomplete="off" aria-label="Cari penyesuaian HPP"></x-slot:input>
             </x-erp.mobile-search>
-            @if (check_access('hpp-adjustment.store'))
+            @if ($mayAdjust)
                 <a href="{{ route('hpp-adjustment.create') }}" class="erp-action erp-action--primary hpp-add"><i class="ph-bold ph-plus" aria-hidden="true"></i><span>Tambah Penyesuaian</span></a>
             @endif
         </x-slot:toolbar>
@@ -100,7 +100,7 @@
                     <span class="hpp-list-avatar" :class="row.tone" x-text="row.title.slice(0, 2).toUpperCase()" aria-hidden="true"></span>
                     <span class="hpp-list-copy">
                         <span class="hpp-list-name" x-text="row.title"></span>
-                        <span class="hpp-list-sub" x-text="row.date"></span>
+                        <span class="hpp-list-sub" x-text="row.date + (row.effective_from ? ' · berlaku ' + row.effective_from.split(',')[0] : '')"></span>
                     </span>
                     <span class="hpp-list-end">
                         <span class="hpp-list-status" x-text="row.status"></span>
@@ -141,6 +141,13 @@
                         <div class="mt-[2px] text-[11px] font-medium text-[#6b7280]" x-text="'Dibuat oleh ' + (detail?.created_by || '-')"></div>
                     </div>
                 </div>
+                <div class="flex items-center gap-[12px]" x-show="detail?.effective_from">
+                    <div class="flex h-[40px] w-[40px] shrink-0 items-center justify-center rounded-[12px] border border-emerald-200/80 bg-emerald-50 text-[#0b595b]"><i class="ph-duotone ph-clock-counter-clockwise text-[18px]" aria-hidden="true"></i></div>
+                    <div class="min-w-0 flex-1">
+                        <div class="text-[14px] font-bold leading-snug tabular-nums text-[#1f2937]" x-text="detail?.effective_from"></div>
+                        <div class="mt-[2px] text-[11px] font-medium text-[#6b7280]">Berlaku mulai</div>
+                    </div>
+                </div>
                 <div class="flex items-center gap-[12px]">
                     <div class="flex h-[40px] w-[40px] shrink-0 items-center justify-center rounded-[12px] border border-emerald-200/80 bg-emerald-50 text-[#0b595b]"><i class="ph-duotone ph-wallet text-[18px]" aria-hidden="true"></i></div>
                     <div class="min-w-0 flex-1">
@@ -159,7 +166,21 @@
                     <div class="flex h-[40px] w-[40px] shrink-0 items-center justify-center rounded-[12px] border border-emerald-200/80 bg-emerald-50 text-[#0b595b]"><i class="ph-duotone ph-arrows-left-right text-[18px]" aria-hidden="true"></i></div>
                     <div class="min-w-0 flex-1">
                         <div class="text-[14px] font-bold leading-snug tabular-nums text-[#1f2937]" x-text="rupiah(detail?.difference)"></div>
-                        <div class="mt-[2px] text-[11px] font-medium text-[#6b7280]">Total selisih nilai</div>
+                        <div class="mt-[2px] text-[11px] font-medium text-[#6b7280]">Selisih nilai stok saat diterapkan</div>
+                    </div>
+                </div>
+                <div class="flex items-center gap-[12px]" x-show="detail?.sales_difference !== null">
+                    <div class="flex h-[40px] w-[40px] shrink-0 items-center justify-center rounded-[12px] border border-emerald-200/80 bg-emerald-50 text-[#0b595b]"><i class="ph-duotone ph-receipt text-[18px]" aria-hidden="true"></i></div>
+                    <div class="min-w-0 flex-1">
+                        <div class="text-[14px] font-bold leading-snug tabular-nums text-[#1f2937]" x-text="rupiah(detail?.sales_difference)"></div>
+                        <div class="mt-[2px] text-[11px] font-medium text-[#6b7280]">Selisih HPP nota terjual</div>
+                    </div>
+                </div>
+                <div class="flex items-center gap-[12px]" x-show="detail?.waste_difference !== null">
+                    <div class="flex h-[40px] w-[40px] shrink-0 items-center justify-center rounded-[12px] border border-emerald-200/80 bg-emerald-50 text-[#0b595b]"><i class="ph-duotone ph-trash text-[18px]" aria-hidden="true"></i></div>
+                    <div class="min-w-0 flex-1">
+                        <div class="text-[14px] font-bold leading-snug tabular-nums text-[#1f2937]" x-text="rupiah(detail?.waste_difference)"></div>
+                        <div class="mt-[2px] text-[11px] font-medium text-[#6b7280]">Selisih nilai barang buang</div>
                     </div>
                 </div>
             </div>
@@ -181,7 +202,7 @@ function hppAdjustmentPage(rows) {
         init() { this.$watch('search', () => { this.limit = 20; }); },
         assetValue(hpp) { return (this.detail?.items || []).reduce((sum, item) => sum + item.qty * item[hpp], 0); },
         async apply(row) {
-            const confirmed = await Swal.fire({ title: 'Sesuaikan HPP?', text: 'HPP ' + row.items.length + ' produk langsung berubah.', icon: 'warning', showCancelButton: true, confirmButtonText: 'Ya, sesuaikan', cancelButtonText: 'Batal' });
+            const confirmed = await Swal.fire({ title: 'Sesuaikan HPP?', text: @js('Berlaku dari ' . $windowStart . ' 00:00 sampai sekarang untuk ') + row.items.length + ' produk. HPP, laba nota terjual, dan nilai barang buang ikut berubah, stok opname yang sudah disubmit tidak berubah, dan penyesuaian ini tidak bisa dibatalkan dari halaman ini.', icon: 'warning', showCancelButton: true, confirmButtonText: 'Ya, sesuaikan', cancelButtonText: 'Batal' });
             if (!confirmed.isConfirmed || this.saving) return;
             this.saving = true;
             const response = await fetch(`{{ url('hpp-adjustment') }}/${row.id}`, {

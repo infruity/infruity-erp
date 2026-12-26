@@ -167,7 +167,7 @@
                     <div x-show="transferOpen" x-transition><a href="{{ route('transfer-pengirim.index') }}" class="submenu-link level-3 {{ request()->routeIs('transfer-pengirim.*') ? 'active' : '' }}"><span>Mengirim</span></a><a href="{{ route('transfer-penerima.index') }}" class="submenu-link level-3 {{ request()->routeIs('transfer-penerima.*') ? 'active' : '' }}"><span>Menerima</span></a></div>
                 </div>
                 <a href="{{ route('stock-opname.index') }}" class="submenu-link {{ request()->routeIs('stock-opname.*') ? 'active' : '' }}"><span>Stok Opname</span></a>
-                @if (check_access('hpp-adjustment.index'))
+                @if (config('features.hpp_adjustment') && check_access('hpp-adjustment.index'))
                     <a href="{{ route('hpp-adjustment.index') }}" class="submenu-link {{ request()->routeIs('hpp-adjustment.*') ? 'active' : '' }}"><span>Penyesuaian HPP</span></a>
                 @endif
             </div></div>

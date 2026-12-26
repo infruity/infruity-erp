@@ -15,6 +15,7 @@
     .hpp-add-page .pos-ref-body { padding-top:16px; }
     .hpp-add-page .pos-ref-grid { align-items:end; } /* fields stay level when a label wraps on a narrow phone */
     .hpp-add-page .pos-ref-actions-bar { flex-wrap:wrap; }
+    .hpp-window-note { flex:none; margin:0; padding:10px 16px; border-bottom:1px solid #fde68a; background:#fffbeb; color:#92400e; font-size:12px; line-height:17px; }
     .hpp-add-page__error { flex:1 0 100%; margin:0; color:#dc2626; font-size:12px; }
 </style>
 
@@ -26,6 +27,7 @@
                 <h2 id="hpp-items-title">Daftar Produk</h2>
                 <button type="button" class="pos-add" @click="openItem()">+ Tambah</button>
             </div>
+            <p class="hpp-window-note">Berlaku dari <strong>{{ $windowStart }} 00:00</strong> sampai sekarang. HPP, laba nota yang sudah terjual, dan nilai barang buang dalam masa itu ikut berubah, stok opname yang sudah disubmit tidak berubah, dan penyesuaian yang sudah diterapkan tidak bisa dibatalkan dari halaman ini.</p>
             <div class="pos-card__body pos-card__body--list">
                 <div class="pos-cart">
                     <template x-if="items.length === 0">
@@ -96,8 +98,8 @@
                                 <li class="pos-ref-products__state" x-show="matches.length === 0">Produk tidak ditemukan</li>
                                 <template x-for="product in matches" :key="product.id">
                                     <li>
-                                        <button type="button" role="option" class="pos-ref-product" :aria-selected="draft?.product_id === product.id" :disabled="product.qty <= 0"
-                                            :class="{ 'is-selected': draft?.product_id === product.id, 'is-empty': product.qty <= 0 }" @click="pick(product)">
+                                        <button type="button" role="option" class="pos-ref-product" :aria-selected="draft?.product_id === product.id" :disabled="!adjustable(product)"
+                                            :class="{ 'is-selected': draft?.product_id === product.id, 'is-empty': !adjustable(product) }" @click="pick(product)">
                                             <span class="pos-ref-product__main">
                                                 <strong x-text="product.name"></strong>
                                                 <small x-text="'HPP Rp ' + decimal(product.hpp) + ' / ' + product.unit"></small>
@@ -112,11 +114,11 @@
                         <div class="pos-ref-grid">
                             <label class="pos-ref-cell">
                                 <span class="pos-ref-cell__label">TOTAL ASET SEKARANG</span>
-                                <span class="pos-ref-cell__field is-readonly"><span>Rp</span><input type="text" :value="draft ? amount(draft.qty * draft.hpp) : ''" placeholder="0" readonly></span>
+                                <span class="pos-ref-cell__field is-readonly"><span>Rp</span><input type="text" :value="draft ? amount(Math.max(0, draft.qty) * draft.hpp) : ''" placeholder="0" readonly></span>
                             </label>
                             <label class="pos-ref-cell">
                                 <span class="pos-ref-cell__label">TOTAL ASET DISESUAIKAN</span>
-                                <span class="pos-ref-cell__field is-readonly"><span>Rp</span><input type="text" :value="draft && newHpp !== '' ? amount(draft.qty * newHppValue) : ''" placeholder="0" readonly></span>
+                                <span class="pos-ref-cell__field is-readonly"><span>Rp</span><input type="text" :value="draft && newHpp !== '' ? amount(Math.max(0, draft.qty) * newHppValue) : ''" placeholder="0" readonly></span>
                             </label>
                             <label class="pos-ref-cell">
                                 <span class="pos-ref-cell__label">HPP SEKARANG <small x-text="'/' + (draft?.unit || '-')"></small></span>
@@ -155,12 +157,14 @@ function hppAdjustmentForm(products, items) {
         products, items, adding: false, editIndex: null, draft: null, newHpp: '', keyword: '', saving: false, error: '',
         // The header arrow closes the add page first, as in POS (see components/erp/topbar.blade.php).
         init() { window.closePosAddPage = () => this.closeAdd(); },
+        /** Stock on hand, or notes in the window whose cost would change. */
+        adjustable(product) { return product.qty > 0 || product.used; },
         /** Products not on the list yet, those with stock first (same order as POS). */
         get matches() {
             const q = this.keyword.trim().toLowerCase();
             const listed = this.items.filter((_, index) => index !== this.editIndex).map(item => item.product_id);
             return this.products.filter(p => p.name.toLowerCase().includes(q) && !listed.includes(p.id))
-                .sort((a, b) => (a.qty > 0 ? 0 : 1) - (b.qty > 0 ? 0 : 1) || a.name.localeCompare(b.name, 'id', { sensitivity: 'base' }))
+                .sort((a, b) => (this.adjustable(a) ? 0 : 1) - (this.adjustable(b) ? 0 : 1) || a.name.localeCompare(b.name, 'id', { sensitivity: 'base' }))
                 .slice(0, 50);
         },
         get newHppValue() { return Number(this.newHpp.replaceAll('.', '').replace(',', '.')); },
@@ -174,7 +178,7 @@ function hppAdjustmentForm(products, items) {
         decimal(value) { return Number(value || 0).toLocaleString('id-ID', { maximumFractionDigits: 2 }); },
         number(value) { return Number(value || 0).toLocaleString('id-ID', { maximumFractionDigits: 3 }); },
         rupiah(value) { return (value < 0 ? '-' : '') + 'Rp ' + Math.abs(Number(value || 0)).toLocaleString('id-ID', { maximumFractionDigits: 0 }); },
-        difference(item) { return item.qty * (item.new_hpp - item.hpp); },
+        difference(item) { return Math.max(0, item.qty) * (item.new_hpp - item.hpp); },
         resetAdd() { this.draft = null; this.newHpp = ''; this.keyword = ''; this.error = ''; this.$nextTick(() => { this.$refs.products.scrollTop = 0; }); },
         openItem(index = null) {
             this.resetAdd();
@@ -201,12 +205,12 @@ function hppAdjustmentForm(products, items) {
             if (!response?.ok) { this.draft = null; this.error = body.message || 'Gagal memuat data produk.'; return; }
             product.qty = this.draft.qty = body.qty;
             product.hpp = this.draft.hpp = body.hpp;
+            product.used = this.draft.used = body.used;
         },
         addItem() {
             if (!this.draft) { this.error = 'Pilih produk dulu.'; return; }
-            if (this.draft.qty <= 0) { this.error = 'Saldo stok kosong atau minus, tidak ada nilai yang bisa disesuaikan.'; return; }
-            if (this.newHpp === '') { this.error = 'Isi HPP disesuaikan dengan angka 0 atau lebih.'; return; }
-            if (this.newHppValue === this.draft.hpp) { this.error = 'HPP disesuaikan sama dengan HPP sekarang.'; return; }
+            if (!this.adjustable(this.draft)) { this.error = 'Tidak ada stok, penjualan, pemakaian, maupun barang buang dalam 7 hari terakhir.'; return; }
+            if (!(this.newHppValue > 0)) { this.error = 'Isi HPP disesuaikan dengan angka lebih dari 0.'; return; }
             const item = { ...this.draft, new_hpp: this.newHppValue };
             if (this.editIndex !== null) { this.items.splice(this.editIndex, 1, item); this.closeAdd(); return; }
             this.items.push(item);
@@ -218,7 +222,7 @@ function hppAdjustmentForm(products, items) {
         },
         /** draft: keep the list without changing any HPP. */
         async save(draft = false) {
-            const confirmed = draft ? { isConfirmed: true } : await Swal.fire({ title: 'Sesuaikan HPP?', text: 'HPP ' + this.items.length + ' produk langsung berubah.', icon: 'warning', showCancelButton: true, confirmButtonText: 'Ya, sesuaikan', cancelButtonText: 'Batal' });
+            const confirmed = draft ? { isConfirmed: true } : await Swal.fire({ title: 'Sesuaikan HPP?', text: @js('Berlaku dari ' . $windowStart . ' 00:00 sampai sekarang untuk ') + this.items.length + ' produk. HPP, laba nota terjual, dan nilai barang buang ikut berubah, stok opname yang sudah disubmit tidak berubah, dan penyesuaian ini tidak bisa dibatalkan dari halaman ini.', icon: 'warning', showCancelButton: true, confirmButtonText: 'Ya, sesuaikan', cancelButtonText: 'Batal' });
             if (!confirmed.isConfirmed || this.saving) return;
             this.saving = true; this.error = '';
             const response = await fetch(@js($draft ? route('hpp-adjustment.update', $draft->id) : route('hpp-adjustment.store')), {

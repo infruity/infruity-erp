@@ -92,13 +92,15 @@ Route::group(['prefix' => '/', 'middleware' => ['auth']], function () {
     Route::get('stock-opname-export', [StockOpnameController::class, 'export'])->name('stock-opname.export');
     Route::get('stock-opname-preview', [StockOpnameController::class, 'preview'])->name('stock-opname.preview');
 
-    Route::get('hpp-adjustment', [HppAdjustmentController::class, 'index'])->name('hpp-adjustment.index');
-    Route::get('hpp-adjustment/create', [HppAdjustmentController::class, 'create'])->name('hpp-adjustment.create');
-    Route::get('hpp-adjustment/product/{id}', [HppAdjustmentController::class, 'product'])->whereNumber('id')->name('hpp-adjustment.product');
-    Route::post('hpp-adjustment', [HppAdjustmentController::class, 'store'])->name('hpp-adjustment.store');
-    Route::get('hpp-adjustment/{id}/edit', [HppAdjustmentController::class, 'edit'])->whereNumber('id')->name('hpp-adjustment.edit');
-    Route::delete('hpp-adjustment/{id}', [HppAdjustmentController::class, 'destroy'])->whereNumber('id')->name('hpp-adjustment.destroy');
-    Route::put('hpp-adjustment/{id}', [HppAdjustmentController::class, 'update'])->whereNumber('id')->name('hpp-adjustment.update');
+    Route::middleware(EnsureFeatureEnabled::class . ':hpp_adjustment')->group(function () {
+        Route::get('hpp-adjustment', [HppAdjustmentController::class, 'index'])->name('hpp-adjustment.index');
+        Route::get('hpp-adjustment/create', [HppAdjustmentController::class, 'create'])->name('hpp-adjustment.create');
+        Route::get('hpp-adjustment/product/{id}', [HppAdjustmentController::class, 'product'])->whereNumber('id')->name('hpp-adjustment.product');
+        Route::post('hpp-adjustment', [HppAdjustmentController::class, 'store'])->name('hpp-adjustment.store');
+        Route::get('hpp-adjustment/{id}/edit', [HppAdjustmentController::class, 'edit'])->whereNumber('id')->name('hpp-adjustment.edit');
+        Route::delete('hpp-adjustment/{id}', [HppAdjustmentController::class, 'destroy'])->whereNumber('id')->name('hpp-adjustment.destroy');
+        Route::put('hpp-adjustment/{id}', [HppAdjustmentController::class, 'update'])->whereNumber('id')->name('hpp-adjustment.update');
+    });
 
     // Jenis Stok Keluar goes with Stok Keluar: hidden (404) until FEATURE_STOCK_OUT_TYPE_PAGES is switched on.
     Route::resource('stock-out-type', StockOutTypeController::class)->names('stock-out-type')->except('show')->middleware(EnsureFeatureEnabled::class . ':stock_out_type_pages');
