@@ -161,6 +161,9 @@ class StockOpnameBehaviorTest extends TestCase
         ]);
         $this->assertSame(8.0, $this->stock());
 
+        $this->finalize($id)->assertStatus(422);
+        $this->assertDatabaseHas('stock_opname', ['id' => $id, 'status' => 'pending']);
+        $this->answer($id, 'after_count')->assertOk();
         $this->finalize($id)->assertOk();
 
         // The difference is the one found when counting; the later sale of 2 comes off the counted 7.
@@ -182,6 +185,8 @@ class StockOpnameBehaviorTest extends TestCase
             'subtotal' => 36000, 'exp' => 0, 'exp_value' => 0, 'type' => 'product', 'created_at' => now()->addMinute(), 'updated_at' => now()->addMinute(),
         ]);
 
+        $this->finalize($id)->assertStatus(422);
+        $this->answer($id, 'after_count')->assertOk();
         $this->finalize($id)->assertOk();
 
         $this->assertDatabaseHas('stock_opname', ['id' => $id, 'difference' => 0]);
@@ -345,6 +350,341 @@ class StockOpnameBehaviorTest extends TestCase
 
         $this->assertSame(10.0, $this->stock());
         $this->assertDatabaseMissing('stock_opname', ['id' => $id]);
+    }
+
+    // ---- sales typed into POS after the count ------------------------------------------------
+
+    private function sale(float $qty, array $header = [], ?int $productId = null, array $line = []): int
+    {
+        $at = now()->addMinute();
+        $posId = DB::table('pos_transaction')->insertGetId(array_merge([
+            'uuid' => (string) Str::uuid(), 'invoice_number' => 'INVOP' . strtoupper(Str::random(6)), 'date' => date('Y-m-d'),
+            'total' => 12000, 'discount' => 0, 'paid' => 12000, 'status' => 'paid', 'branch_id' => $this->branch,
+            'created_by' => 1, 'created_at' => $at, 'updated_at' => $at,
+        ], $header));
+        DB::table('pos_transaction_detail')->insert(array_merge([
+            'pos_id' => $posId, 'product_id' => $productId ?? $this->productId, 'quantity' => $qty, 'price' => 12000,
+            'discount' => 0, 'subtotal' => 12000, 'exp' => 0, 'exp_value' => 0, 'type' => 'product',
+            'created_at' => $at, 'updated_at' => $at,
+        ], $line));
+
+        return $posId;
+    }
+
+    private function listRow(int $id): array
+    {
+        $rows = $this->getJson('/stock-opname/data?draw=1&start=0&length=100&cabang_filter=' . $this->branch)->assertOk()->json('data');
+
+        return collect($rows)->firstWhere('id', $id);
+    }
+
+    private function answer(int $id, string $choice, ?string $seen = null)
+    {
+        return $this->postJson("/stock-opname/{$id}/sales-review", [
+            'choice' => $choice,
+            'seen' => $seen ?? ($this->listRow($id)['unanswered_sales']['seen'] ?? 'none'),
+        ]);
+    }
+
+    private function assertNumbers(int $id, float $system, float $difference): void
+    {
+        $this->assertDatabaseHas('stock_opname', ['id' => $id, 'stock' => $system, 'difference' => $difference]);
+    }
+
+    public function test_the_list_reports_sales_recorded_after_the_count(): void
+    {
+        $id = $this->createCount(9.85);
+        $this->assertNull($this->listRow($id)['unanswered_sales']);
+
+        $this->sale(0.15);
+
+        $this->assertSame(0.15, $this->listRow($id)['unanswered_sales']['qty']);
+    }
+
+    public function test_a_sale_that_left_the_shelf_before_the_count_is_taken_off_the_difference(): void
+    {
+        $id = $this->createCount(9.85);
+        $this->sale(0.15);
+
+        $this->finalize($id)->assertStatus(422)->assertJson(['success' => false]);
+        $this->answer($id, 'before_count')->assertOk();
+
+        $this->assertNumbers($id, 9.85, 0);
+        $this->assertNull($this->listRow($id)['unanswered_sales']);
+        $this->assertDatabaseHas('stock_opname_history', ['stock_opname_id' => $id, 'action' => 'UPDATE', 'difference' => 0]);
+        $this->finalize($id)->assertOk();
+        $this->assertSame(9.85, $this->stock());
+    }
+
+    public function test_a_sale_made_after_the_count_keeps_the_difference(): void
+    {
+        $id = $this->createCount(9.85);
+        $this->sale(0.15);
+
+        $this->answer($id, 'after_count')->assertOk();
+
+        $this->assertNumbers($id, 10, -0.15);
+        $this->assertDatabaseHas('stock_opname_history', ['stock_opname_id' => $id, 'action' => 'UPDATE']);
+        $this->finalize($id)->assertOk();
+        $this->assertSame(9.7, $this->stock());
+    }
+
+    public function test_a_new_sale_after_answering_asks_again_and_covers_only_the_new_one(): void
+    {
+        $id = $this->createCount(9.55);
+        $this->sale(0.15);
+        $this->answer($id, 'before_count')->assertOk();
+        $this->sale(0.1);
+
+        $this->finalize($id)->assertStatus(422);
+        $this->assertSame(0.1, $this->listRow($id)['unanswered_sales']['qty']);
+        $this->answer($id, 'after_count')->assertOk();
+
+        $this->assertNumbers($id, 9.85, -0.3);
+        $this->finalize($id)->assertOk();
+    }
+
+    public function test_answering_twice_changes_nothing_more(): void
+    {
+        $id = $this->createCount(9.85);
+        $this->sale(0.15);
+        $seen = $this->listRow($id)['unanswered_sales']['seen'];
+
+        $this->answer($id, 'before_count', $seen)->assertOk();
+        $this->answer($id, 'before_count', $seen)->assertStatus(422);
+
+        $this->assertNumbers($id, 9.85, 0);
+        $this->assertSame(1, DB::table('stock_opname_history')->where('stock_opname_id', $id)->where('action', 'UPDATE')->count());
+    }
+
+    public function test_a_late_sale_whose_quantity_changed_is_asked_again(): void
+    {
+        $id = $this->createCount(9.8);
+        $posId = $this->sale(0.15);
+        $this->answer($id, 'before_count')->assertOk();
+        DB::table('pos_transaction_detail')->where('pos_id', $posId)->update(['quantity' => 0.2]);
+
+        $this->finalize($id)->assertStatus(422);
+        $this->answer($id, 'before_count')->assertOk();
+
+        $this->assertNumbers($id, 9.8, 0);
+    }
+
+    public function test_a_cancelled_late_sale_gives_its_quantity_back_and_asks_for_a_second_submit(): void
+    {
+        $id = $this->createCount(9.85);
+        $posId = $this->sale(0.15);
+        $this->answer($id, 'before_count')->assertOk();
+        DB::table('pos_transaction')->where('id', $posId)->update(['status' => 'canceled']);
+
+        $message = $this->finalize($id)->assertStatus(422)->json('message');
+
+        $this->assertStringContainsString('-0,15', $message);
+        $this->assertDatabaseHas('stock_opname', ['id' => $id, 'status' => 'pending', 'stock' => 10, 'difference' => -0.15]);
+        $this->finalize($id)->assertOk();
+        $this->assertSame(9.85, $this->stock());
+    }
+
+    public function test_a_sale_of_a_variant_counts_for_its_parent(): void
+    {
+        $variant = $this->makeProduct('Pisang Varian', 6000);
+        DB::table('product_child')->insert(['product_id' => $variant, 'parent_id' => $this->productId, 'created_at' => now(), 'updated_at' => now()]);
+        $id = $this->createCount(9.55);
+        $posId = $this->sale(0.3, [], $variant);
+        DB::table('pos_transaction_detail')->insert([
+            'pos_id' => $posId, 'product_id' => $this->productId, 'quantity' => 0.15, 'price' => 12000, 'discount' => 0,
+            'subtotal' => 1800, 'exp' => 0, 'exp_value' => 0, 'type' => 'product', 'created_at' => now(), 'updated_at' => now(),
+        ]);
+
+        $this->answer($id, 'before_count')->assertOk();
+
+        $this->assertNumbers($id, 9.55, 0);
+    }
+
+    public function test_packaging_and_parcel_contents_sold_after_the_count_are_detected(): void
+    {
+        $other = $this->makeProduct('Parsel');
+        $id = $this->createCount(7);
+        $posId = $this->sale(1, [], $other, ['parcel_id' => $this->productId]);
+        DB::table('production_parcel_detail')->insert([
+            'pos_id' => $posId, 'production_id' => $other, 'product_id' => $this->productId, 'quantity' => 2, 'price' => 0,
+            'created_at' => now(), 'updated_at' => now(),
+        ]);
+
+        $this->assertSame(3.0, (float) $this->listRow($id)['unanswered_sales']['qty']);
+    }
+
+    public function test_sales_before_the_count_unpaid_deleted_and_other_branches_are_ignored(): void
+    {
+        $this->sale(1, ['created_at' => now()->subMinute()]);
+        $id = $this->createCount(7);
+        $this->sale(1, ['status' => 'draft']);
+        $this->sale(1, ['deleted_at' => now()]);
+        $this->sale(1, ['branch_id' => $this->makeBranch('LAIN')]);
+        $this->sale(1, [], null, ['deleted_at' => now()]);
+
+        $this->assertNull($this->listRow($id)['unanswered_sales']);
+        $this->finalize($id)->assertOk();
+    }
+
+    public function test_a_debt_sale_and_a_backdated_sale_typed_after_the_count_are_detected(): void
+    {
+        $id = $this->createCount(7);
+        $this->sale(1, ['status' => 'debt']);
+        $this->sale(2, ['created_at' => now()->subDay(), 'backdated_input_at' => now()->addMinute()]);
+
+        $this->assertSame(3.0, (float) $this->listRow($id)['unanswered_sales']['qty']);
+    }
+
+    public function test_an_answer_for_sales_the_user_did_not_see_is_refused(): void
+    {
+        $id = $this->createCount(9.85);
+        $this->sale(0.15);
+        $seen = $this->listRow($id)['unanswered_sales']['seen'];
+        $this->sale(0.1);
+
+        $this->answer($id, 'before_count', $seen)->assertStatus(422);
+
+        $this->assertNumbers($id, 10, -0.15);
+    }
+
+    public function test_answering_needs_a_known_choice_and_a_pending_count(): void
+    {
+        $id = $this->createCount(9.85);
+        $this->sale(0.15);
+        $seen = $this->listRow($id)['unanswered_sales']['seen'];
+        $this->answer($id, 'maybe', $seen)->assertStatus(422);
+        $this->answer($id, 'after_count', $seen)->assertOk();
+        $this->finalize($id)->assertOk();
+
+        $this->answer($id, 'before_count', $seen)->assertStatus(422);
+    }
+
+    public function test_answering_needs_the_update_permission_and_the_branch(): void
+    {
+        $id = $this->createCount(9.85);
+        $this->sale(0.15);
+        $seen = $this->listRow($id)['unanswered_sales']['seen'];
+
+        $roleId = $this->makeRole('Sales');
+        $this->actAsRole($this->makeUser($roleId, [], [$this->branch]), $roleId);
+        $this->answer($id, 'before_count', $seen)->assertForbidden();
+
+        $outsider = $this->makeUser($roleId, [], [$this->makeBranch('LAIN')]);
+        DB::table('user_permissions')->insert(['id_user' => $outsider->id_user, 'permission' => 'stock-opname.update', 'is_allowed' => 1]);
+        $this->actAsRole($outsider, $roleId);
+        $this->answer($id, 'before_count', $seen)->assertNotFound();
+
+        $this->assertNumbers($id, 10, -0.15);
+    }
+
+    // ---- juice made to order ------------------------------------------------------------------
+
+    /** A POS juice sale: what was made to order leaves a production that uses the fruit. */
+    private function juiceSale(int $juice, float $sold, float $made, float $fruitUsed): int
+    {
+        $posId = $this->sale($sold, [], $juice, ['type' => 'jus']);
+        $productionId = DB::table('production')->insertGetId([
+            'production_number' => 'PRO-QA-' . Str::upper(Str::random(8)), 'product_id' => $juice, 'quantity' => $made,
+            'status' => 'complete', 'branch_id' => $this->branch, 'pos_id' => $posId,
+            'created_at' => now()->addMinute(), 'updated_at' => now()->addMinute(),
+        ]);
+        DB::table('production_detail')->insert(['production_id' => $productionId, 'product_id' => $this->productId, 'quantity' => $fruitUsed]);
+
+        return $posId;
+    }
+
+    public function test_fruit_used_by_a_juice_sale_recorded_after_the_count_is_detected_and_corrected(): void
+    {
+        $juice = $this->makeProduct('Jus Pisang', 15000);
+        $id = $this->createCount(9.5);
+        $this->juiceSale($juice, 1, 1, 0.5);
+
+        $this->assertSame(0.5, $this->listRow($id)['unanswered_sales']['qty']);
+        $this->answer($id, 'before_count')->assertOk();
+
+        $this->assertNumbers($id, 9.5, 0);
+        $this->finalize($id)->assertOk();
+        $this->assertSame(9.5, $this->stock());
+    }
+
+    public function test_juice_made_and_sold_by_the_same_sale_does_not_touch_the_juice_count(): void
+    {
+        $juice = $this->makeProduct('Jus Pisang', 15000);
+        $this->giveStock($juice, $this->branch, 5);
+        $id = (int) $this->submitCount(5, ['product_id' => $juice])->assertCreated()->json('data.id');
+
+        $this->juiceSale($juice, 2, 2, 1);
+        $this->assertNull($this->listRow($id)['unanswered_sales']);
+
+        // Only what came off the shelf counts: 3 sold, 1 of them made to order.
+        $this->juiceSale($juice, 3, 1, 0.5);
+        $this->assertSame(2.0, (float) $this->listRow($id)['unanswered_sales']['qty']);
+    }
+
+    // ---- HPP ----------------------------------------------------------------------------------
+
+    private function purchase(int $productId, float $qty, int $price, \DateTimeInterface $at): void
+    {
+        $id = DB::table('wholesale')->insertGetId([
+            'uuid' => (string) Str::uuid(), 'branch_id' => $this->branch, 'order_number' => 'W-QA-' . Str::upper(Str::random(8)),
+            'supplier_id' => 1, 'order_date' => date('Y-m-d'), 'status' => 'posting', 'created_at' => $at, 'updated_at' => $at,
+        ]);
+        DB::table('wholesale_product')->insert([
+            'wholesale_id' => $id, 'category_id' => 1, 'product_id' => $productId, 'quantity' => $qty, 'price' => $price,
+        ]);
+    }
+
+    /** Bought at 10000 and sold at 30000: the moving HPP is 10000, the plain average of the two prices is 20000. */
+    private function boughtAndSold(): void
+    {
+        $this->productId = $this->makeProduct('Fuji', 30000);
+        $this->purchase($this->productId, 10, 10000, now()->subDays(3));
+        $this->sale(2, ['created_at' => now()->subDays(2)], null, ['price' => 30000]);
+    }
+
+    public function test_hpp_follows_the_moving_average_while_pending_and_is_locked_at_submit(): void
+    {
+        $this->boughtAndSold();
+        $id = $this->createCount(7);
+        $this->assertEquals(10000, $this->listRow($id)['avg_hpp_calc']);
+
+        // 8 on hand at 10000 plus 10 bought at 20000.
+        $this->purchase($this->productId, 10, 20000, now()->subDay());
+        $this->assertEqualsWithDelta(15555.56, $this->listRow($id)['avg_hpp_calc'], 0.01);
+
+        $this->finalize($id)->assertOk();
+        $this->assertDatabaseHas('stock_opname', ['id' => $id, 'avg_price' => 15556, 'hpp' => 0]);
+
+        $this->purchase($this->productId, 10, 90000, now()->addMinute());
+        $row = $this->listRow($id);
+        $this->assertNull($row['avg_hpp_calc']);
+        $this->assertEquals(15556, $row['avg_price']);
+    }
+
+    public function test_a_count_of_a_variant_uses_the_hpp_of_its_parent(): void
+    {
+        $this->boughtAndSold();
+        $variant = $this->makeProduct('Fuji Varian', 6000);
+        DB::table('product_child')->insert(['product_id' => $variant, 'parent_id' => $this->productId, 'created_at' => now(), 'updated_at' => now()]);
+        $id = $this->createCount(7);
+        // Older data holds counts made on a variant.
+        DB::table('stock_opname')->where('id', $id)->update(['product_id' => $variant]);
+
+        $this->assertEquals(10000, $this->listRow($id)['avg_hpp_calc']);
+        $this->finalize($id)->assertOk();
+        $this->assertDatabaseHas('stock_opname', ['id' => $id, 'avg_price' => 10000]);
+    }
+
+    public function test_submit_keeps_the_stored_hpp_when_the_ledger_has_none(): void
+    {
+        $id = $this->createCount(7);   // the opening stock was never bought, so the ledger HPP is 0
+        $stored = DB::table('stock_opname')->where('id', $id)->value('avg_price');
+
+        $this->finalize($id)->assertOk();
+
+        $this->assertDatabaseHas('stock_opname', ['id' => $id, 'avg_price' => $stored]);
+        $this->assertSame(10000, (int) $stored);
     }
 
     // ---- access ------------------------------------------------------------------------------

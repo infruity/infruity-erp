@@ -912,6 +912,14 @@
             <div class="so-sheet-body">
                 <div class="so-detail-meta"><div><span><i class="ph ph-clock" aria-hidden="true"></i>Waktu Dibuat</span><strong data-so-field="created"></strong></div><div><span><i class="ph ph-user" aria-hidden="true"></i>Dibuat oleh</span><strong data-so-field="creator"></strong></div></div>
                 <div class="so-detail-summary"><div><span>Sistem → Fisik</span><strong><span data-so-field="system"></span><span class="so-summary-arrow"> → </span><b data-so-field="physical"></b></strong></div><div><span>HPP / Satuan</span><strong data-so-field="hpp"></strong></div><div class="so-detail-difference"><strong data-so-field="diff"></strong><strong data-so-field="value"></strong></div></div>
+                @if(check_access('stock-opname.update'))
+                <div id="so-sales-review" class="so-sales-review" hidden>
+                    <strong data-so-field="unanswered"></strong>
+                    <span>Buahnya sudah keluar sebelum dihitung?</span>
+                    <div class="so-sales-review__choices"><button type="button" data-so-choice="before_count">Sudah keluar sebelum dihitung<small>selisih disesuaikan</small></button><button type="button" data-so-choice="after_count">Terjual setelah dihitung<small>selisih tetap</small></button></div>
+                </div>
+                <p id="so-sales-error" class="so-correction-error" role="status" aria-live="polite"></p>
+                @endif
                 <form id="so-detail-correction" novalidate>
                     <div class="so-credit-inputs"><label><span class="is-plus"><i class="ph-bold ph-plus" aria-hidden="true"></i></span><input type="text" inputmode="decimal" id="so-credit-plus" placeholder="0" aria-label="Kredit lebih" autocomplete="off"><span data-so-field="unit"></span></label><label><span class="is-minus"><i class="ph-bold ph-minus" aria-hidden="true"></i></span><input type="text" inputmode="decimal" id="so-credit-minus" placeholder="0" aria-label="Kredit kurang" autocomplete="off"><span data-so-field="unit"></span></label></div>
                     <label class="so-correction-label" for="so-credit-reason">Catatan Koreksi <span>*</span></label><textarea id="so-credit-reason" rows="5" maxlength="1000" placeholder="Tuliskan catatan koreksi…"></textarea>
@@ -1206,7 +1214,8 @@
             const selisih = serverDiff === null || serverDiff === undefined || !Number.isFinite(Number(serverDiff))
                 ? Math.round((stockFisik - stockSystem) * 100) / 100
                 : Number(serverDiff);
-            const hpp = Number(row?.avg_hpp_calc || row?.avg_price || 0);
+            // Current HPP while pending; the one stored at Submit once finished.
+            const hpp = Number((isPending && row?.avg_hpp_calc) || row?.avg_price || 0);
             return {
                 id: row?.id || 0,
                 name: row?.product?.name || row?.name || '-',
@@ -1222,8 +1231,13 @@
                 hpp,
                 value: Math.floor(selisih * hpp),
                 historyCount: Number(row?.history_count || 0),
-                discussionsCount: Number(row?.discussions_count || 0)
+                discussionsCount: Number(row?.discussions_count || 0),
+                unanswered: (isPending && row?.unanswered_sales) || null
             };
+        }
+
+        function unansweredSalesNote(info) {
+            return `Ada penjualan ${formatStockQty(info.unanswered.qty)} ${info.unit} setelah dihitung`;
         }
 
         function formatStockQty(value) {
@@ -1246,6 +1260,9 @@
             const value = info.diff !== 0
                 ? `<span class="so-row__value ${tone}">${escapeHtml(formatSignedRupiah(info.value))}</span>`
                 : '';
+            const sales = info.unanswered
+                ? `<span class="so-row__sales">${escapeHtml(unansweredSalesNote(info))}</span>`
+                : '';
 
             // Master only, like the popup's button: the row is swiped left to reveal "Hapus".
             const remove = @json(check_access('stock-opname.destroy'))
@@ -1260,6 +1277,7 @@
                     <div class="so-row__main">
                         <div class="so-row__title"><span class="so-row__name">${escapeHtml(info.name)}</span>${pending}</div>
                         <span class="so-row__time">${escapeHtml(info.dateLabel)}</span>
+                        ${sales}
                     </div>
                     <div class="so-row__side">
                         <span class="so-row__diff ${tone}">${escapeHtml(formatSignedStockQty(info.diff))} <small>${escapeHtml(info.unit)}</small></span>
@@ -1295,6 +1313,11 @@
             const canCorrect = info.isPending && @json(check_access('stock-opname.update'));
             $sheet.find('#so-credit-plus, #so-credit-minus, #so-credit-reason').val('').prop('disabled', !canCorrect);
             $sheet.find('#so-correction-save').prop('disabled', true);
+            $sheet.find('#so-sales-review').prop('hidden', !(canCorrect && info.unanswered));
+            $sheet.find('[data-so-field="unanswered"]').text(info.unanswered ? unansweredSalesNote(info) : '');
+            $sheet.find('[data-so-choice]').prop('disabled', false);
+            $sheet.find('#so-sales-error').text('');
+            $sheet.find('[data-so-action="finalize"]').prop('disabled', Boolean(info.unanswered));
             $sheet.find('#so-detail-done').toggleClass('d-none', canCorrect);
             $sheet.find('#so-correction-error').text(info.isPending && !canCorrect ? 'Tidak memiliki akses koreksi.' : '');
             $sheet.find('[data-so-count="history"]').text(info.historyCount || '');
@@ -2338,6 +2361,8 @@
                                 text: xhr.responseJSON?.message ||
                                     'Terjadi kesalahan saat memproses data.'
                             });
+                            // A refusal can come with new numbers or new sales to answer.
+                            reloadDataTable();
                         }
                     });
                 }

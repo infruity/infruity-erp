@@ -70,8 +70,32 @@ final class StockOpnameListFiltersTest extends TestCase
         Schema::create('stock_opname', function (Blueprint $t) {
             $t->increments('id'); $t->string('code'); $t->date('date'); $t->integer('branch_id'); $t->integer('product_id');
             $t->decimal('stock', 10, 2); $t->decimal('real_stock', 10, 2); $t->decimal('difference', 10, 2);
-            $t->integer('avg_price')->default(0); $t->text('details')->nullable(); $t->string('status');
+            $t->integer('avg_price')->default(0); $t->text('details')->nullable(); $t->string('status'); $t->text('sales_review')->nullable();
             $t->integer('created_by')->nullable(); $t->integer('updated_by')->nullable(); $t->timestamps();
+        });
+        // Read by the list to find POS sales recorded after a pending count.
+        Schema::create('product_child', function (Blueprint $t) {
+            $t->integer('product_id'); $t->integer('parent_id');
+        });
+        Schema::create('pos_transaction', function (Blueprint $t) {
+            $t->increments('id'); $t->integer('branch_id'); $t->string('status');
+            $t->timestamp('created_at'); $t->timestamp('backdated_input_at')->nullable(); $t->timestamp('deleted_at')->nullable();
+        });
+        foreach (['pos_transaction_detail', 'production_parcel_detail'] as $table) {
+            Schema::create($table, function (Blueprint $t) {
+                $t->integer('pos_id'); $t->integer('product_id'); $t->integer('parcel_id')->nullable();
+                $t->decimal('quantity', 15, 3); $t->timestamp('deleted_at')->nullable();
+            });
+        }
+        Schema::create('production', function (Blueprint $t) {
+            $t->increments('id'); $t->integer('pos_id')->nullable(); $t->integer('product_id');
+            $t->decimal('quantity', 15, 3); $t->string('status');
+        });
+        Schema::create('production_detail', function (Blueprint $t) {
+            $t->integer('production_id'); $t->integer('product_id'); $t->decimal('quantity', 15, 3);
+        });
+        Schema::create('product_hpp', function (Blueprint $t) {
+            $t->integer('product_id'); $t->integer('seq'); $t->decimal('hpp_berjalan', 15, 3);
         });
         Schema::create('stock_opname_discussions', function (Blueprint $t) {
             $t->increments('id'); $t->integer('stock_opname_id');

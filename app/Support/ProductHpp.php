@@ -43,6 +43,22 @@ class ProductHpp
     }
 
     /**
+     * Moving HPP of each product's ledger, without the catalog fallback of current(); null when it has no history.
+     *
+     * @return array<int, float|null>
+     */
+    public static function ledger(iterable $productIds): array
+    {
+        $ledgerIds = self::ledgerIds(self::ids($productIds));
+        $latest = InventorySnapshot::latestHpp(array_values($ledgerIds));
+
+        return array_map(
+            fn (int $ledgerId) => isset($latest[$ledgerId]) ? (float) $latest[$ledgerId]->hpp_berjalan : null,
+            $ledgerIds
+        );
+    }
+
+    /**
      * Copies the ledger HPP into products.hpp for the given products, their
      * parents and all variants of those parents. products.hpp is only a cached
      * copy for screens that still read it, the ledger stays the source.

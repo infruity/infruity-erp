@@ -64,9 +64,45 @@ function initStockOpnameReference() {
         if (!row || $('#so-credit-plus').prop('disabled')) return null;
         return ui.correction({plus:$('#so-credit-plus').val(),minus:$('#so-credit-minus').val(),reason:$('#so-credit-reason').val(),physical:row.physical,pending:row.isPending});
     }
+    // Submit stays off while sales recorded after the count are unanswered.
+    const needsChoice=() => Boolean(window.stockOpnameRows[$('#kt_modal_stock_detail').data('stockOpnameId')]?.unanswered);
     $('#so-credit-plus,#so-credit-minus,#so-credit-reason').on('input',function () {
         $('#so-correction-save').prop('disabled',busy || !correction());
-        $('#kt_modal_stock_detail [data-so-action="finalize"]').prop('disabled',busy);
+        $('#kt_modal_stock_detail [data-so-action="finalize"]').prop('disabled',busy || needsChoice());
+    });
+    $('[data-so-choice]').on('click',function () {
+        const id=$('#kt_modal_stock_detail').data('stockOpnameId');
+        const row=window.stockOpnameRows[id];
+        if (busy || !row?.unanswered) return;
+        // Reopening the detail empties the correction fields, so never do it over an unsaved draft.
+        if ($('#so-credit-plus').val() || $('#so-credit-minus').val() || $('#so-credit-reason').val().trim()) {
+            $('#so-sales-error').text('Simpan atau kosongkan koreksi terlebih dahulu sebelum memilih.');
+            return;
+        }
+        busy=true;
+        $('[data-so-choice],#kt_modal_stock_detail [data-so-action]').prop('disabled',true);
+        $('#so-sales-error').text('');
+        $.ajax({url:`/stock-opname/${id}/sales-review`,type:'POST',data:{choice:this.dataset.soChoice,seen:row.unanswered.seen,_token:$('meta[name="csrf-token"]').attr('content')},dataType:'json',success(response) {
+            row.system=Number(response.data.stock);
+            row.diff=Number(response.data.difference);
+            row.value=Math.floor(row.diff*row.hpp);
+            row.unanswered=null;
+            openStockDetail(id);
+            dataTable.ajax.reload(null,false);
+        },error(xhr) {
+            const message=xhr.responseJSON?.message || 'Pilihan gagal disimpan. Coba lagi.';
+            $('#so-sales-error').text(message);
+            // The sales may have changed: show the current ones before the user answers again.
+            dataTable.ajax.reload(function () {
+                openStockDetail(id);
+                $('#so-sales-error').text(message);
+            },false);
+        },complete() {
+            busy=false;
+            // Submit was already set by openStockDetail. Asking needsChoice() here is wrong: starting the reload makes
+            // DataTables re-render its widest row from the old data, which briefly puts the answered sale back.
+            $('[data-so-choice],#kt_modal_stock_detail [data-so-action]:not([data-so-action="finalize"])').prop('disabled',false);
+        }});
     });
     $('#so-detail-correction').on('submit',function (event) {
         event.preventDefault();
@@ -84,6 +120,7 @@ function initStockOpnameReference() {
             $('#so-credit-plus,#so-credit-minus,#so-credit-reason').prop('readonly',false);
             $('#so-correction-save').text('Simpan Koreksi').prop('disabled',!correction());
             $('#kt_modal_stock_detail [data-so-action]').prop('disabled',false);
+            $('#kt_modal_stock_detail [data-so-action="finalize"]').prop('disabled',needsChoice());
         }
         $.ajax({url:`/stock-opname/${id}/adjust`,type:'POST',data:{...payload,_token:$('meta[name="csrf-token"]').attr('content')},dataType:'json',success(response) {
             // A successful write consumes the draft before any follow-up read.

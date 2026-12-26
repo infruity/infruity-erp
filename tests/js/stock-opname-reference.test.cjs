@@ -293,3 +293,50 @@ test('the opener reports closing', () => {
 
     assert.equal(f.opener.attrs['aria-expanded'], 'false');
 });
+
+function salesFixture() {
+    const f=correctionFixture();
+    f.rows[7].unanswered={qty:0.15,seen:'12:150'};
+    f.click=choice => f.get('[data-so-choice]').handlers.click.call({dataset:{soChoice:choice}});
+    f.context.dataTable.ajax.reload=() => {};
+    return f;
+}
+
+test('the sales choice is sent once, with the sales shown, and the new numbers replace the old ones', () => {
+    const f=salesFixture();
+    f.click('before_count'); f.click('before_count');
+    assert.equal(f.posts.length,1);
+    assert.equal(f.posts[0].url,'/stock-opname/7/sales-review');
+    assert.equal(f.posts[0].data.choice,'before_count');
+    assert.equal(f.posts[0].data.seen,'12:150');
+    f.posts[0].success({data:{stock:4,difference:0}}); f.posts[0].complete();
+    assert.equal(f.rows[7].system,4);
+    assert.equal(f.rows[7].diff,0);
+    assert.equal(f.rows[7].unanswered,null);
+    assert.equal(f.context.busy,false);
+    assert.equal(f.opens(),1);
+});
+
+test('the sales choice is not sent over an unsaved correction', () => {
+    const f=salesFixture(); f.draft(); f.click('after_count');
+    assert.equal(f.posts.length,0);
+    assert.equal(f.$('#so-credit-reason').val(),'recount');
+    assert.match(f.$('#so-sales-error').text(),/koreksi/i);
+});
+
+test('a refused choice shows the reason and keeps Submit off', () => {
+    const f=salesFixture(); f.click('after_count');
+    f.posts[0].error({responseJSON:{message:'Daftar penjualan sudah berubah.'}}); f.posts[0].complete();
+    assert.equal(f.$('#so-sales-error').text(),'Daftar penjualan sudah berubah.');
+    f.$('#so-credit-reason').val('x'); f.get('#so-credit-reason').handlers.input();
+    assert.equal(f.$('#kt_modal_stock_detail [data-so-action="finalize"]').prop('disabled'),true);
+});
+
+test('a reload that re-renders the old row does not turn Submit off again after the choice', () => {
+    const f=salesFixture();
+    const stale={...f.rows[7]};
+    f.context.dataTable.ajax.reload=() => { f.rows[7]=stale; };
+    f.click('before_count');
+    f.posts[0].success({data:{stock:4,difference:0}}); f.posts[0].complete();
+    assert.notEqual(f.$('#kt_modal_stock_detail [data-so-action="finalize"]').prop('disabled'),true);
+});

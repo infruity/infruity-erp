@@ -14,6 +14,7 @@ class StockOpname extends Model
 
     protected $table = 'stock_opname';
     protected $fillable = [];
+    protected $casts = ['sales_review' => 'array'];
     
     protected static function newFactory()
     {

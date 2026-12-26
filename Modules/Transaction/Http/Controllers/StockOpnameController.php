@@ -3,8 +3,9 @@
 namespace Modules\Transaction\Http\Controllers;
 
 use App\Support\StockLock;
+use App\Support\OpnameSalesReview;
 use App\Support\Like;
-use App\Support\LedgerSql;
+use App\Support\ProductHpp;
 use App\Support\NegativeStockWarning;
 use App\Support\DocumentNumber;
 use Illuminate\Contracts\Support\Renderable;
@@ -28,37 +29,6 @@ class StockOpnameController extends Controller
     private function allowedOpname($id): StockOpname
     {
         return StockOpname::whereIn('branch_id', UserBranch::getUserBranch())->findOrFail($id);
-    }
-
-    /**
-     * A decimal column value as exact thousandths. Parsing the string avoids binary float noise,
-     * which is what makes half-cent ties like 12.35 - 12.345 land on the wrong side of zero.
-     * A fourth decimal rounds away from zero, so this matches SQL ROUND(value * 1000) exactly.
-     */
-    private static function thousandths($value): int
-    {
-        $text = trim((string) $value);
-        $negative = str_starts_with($text, '-');
-        [$whole, $fraction] = array_pad(explode('.', ltrim($text, '+-'), 2), 2, '');
-        $fraction = str_pad($fraction, 4, '0');
-        $amount = (int) $whole * 1000 + (int) substr($fraction, 0, 3);
-        if ((int) $fraction[3] >= 5) {
-            $amount++;
-        }
-
-        return $negative ? -$amount : $amount;
-    }
-
-    /**
-     * (real - system) rounded to 2 decimals, matching MySQL ROUND on DECIMAL: half away from zero.
-     * The result filter compares this same value, so the list never shows a row in another bucket.
-     */
-    private static function difference($realStock, $systemStock): float
-    {
-        $thousandths = self::thousandths($realStock) - self::thousandths($systemStock);
-        $hundredths = intdiv(abs($thousandths) + 5, 10);
-
-        return ($thousandths < 0 ? -$hundredths : $hundredths) / 100;
     }
 
     /**
@@ -448,7 +418,7 @@ class StockOpnameController extends Controller
         // Filter on that same expression so a filtered list never contradicts the numbers it shows.
         $resultFilter = $request->input('result_filter', 'all');
         if (in_array($resultFilter, ['lebih', 'kurang', 'sesuai'], true)) {
-            // Compare in exact thousandths, exactly like self::difference(): rounding the plain
+            // Compare in exact thousandths, exactly like OpnameSalesReview::difference(): rounding the plain
             // subtraction is ambiguous at half-cent ties, where SQL and binary floats disagree.
             $gap = 'ROUND(stock_opname.real_stock * 1000) - ROUND(stock_opname.stock * 1000)';
             $query->whereRaw(match ($resultFilter) {
@@ -475,27 +445,24 @@ class StockOpnameController extends Controller
             ->addIndexColumn()
             ->make(true);
 
-        // The average HPP comes from the product_stock view, which rebuilds the
-        // whole ledger per query. Joining it made both the page and the count query pay
-        // that cost; read it once, for the rows on this page only.
+        // Looked up for the rows on this page only: the ledger reads are too costly to join into the paged query.
         $payload = $response->getData(true);
         $rows = $payload['data'] ?? [];
         if ($rows !== []) {
-            $stocks = LedgerSql::stockFor(array_unique(array_column($rows, 'product_id')))
-                ->whereIn('branch_id', array_unique(array_column($rows, 'branch_id')))
-                ->get(['id', 'branch_id', 'avg_hpp']);
-
-            $byKey = [];
-            foreach ($stocks as $stock) {
-                $byKey[$stock->id . '|' . $stock->branch_id] ??= $stock;
-            }
+            $pending = StockOpname::whereIn('id', array_column($rows, 'id'))->where('status', '!=', 'selesai')->get()->keyBy('id');
+            $sales = OpnameSalesReview::salesAfterCounts($pending);
+            $hpp = ProductHpp::ledger($pending->pluck('product_id'));
 
             foreach ($rows as $i => $row) {
-                $stock = $byKey[$row['product_id'] . '|' . $row['branch_id']] ?? null;
-                $rows[$i]['avg_hpp_calc'] = $stock?->getRawOriginal('avg_hpp');
+                $count = $pending[$row['id']] ?? null;
+                // A pending count follows the current HPP; a finished one keeps the avg_price stored at Submit.
+                $rows[$i]['avg_hpp_calc'] = $count ? ($hpp[$count->product_id] ?? null) : null;
                 // One rounding authority: the list renders this difference and the result filter
                 // compares the same expression, so a row cannot land in a bucket it contradicts.
-                $rows[$i]['display_difference'] = self::difference($row['real_stock'], $row['stock']);
+                $rows[$i]['display_difference'] = OpnameSalesReview::difference($row['real_stock'], $row['stock']);
+                $rows[$i]['unanswered_sales'] = $count
+                    ? OpnameSalesReview::summary(OpnameSalesReview::unanswered($count, $sales[$count->id])) : null;
+                unset($rows[$i]['sales_review']);
             }
             $payload['data'] = $rows;
         }
@@ -659,6 +626,49 @@ class StockOpnameController extends Controller
         ]);
     }
 
+    /** The user's answer for the sales recorded after the count (see OpnameSalesReview). */
+    public function sales_review(Request $request, $id)
+    {
+        // Only ever called by script, so a plain 403 rather than a redirect to another page.
+        $this->authorizeAccess('stock-opname.update');
+
+        $validated = $request->validate([
+            'choice' => 'required|in:before_count,after_count',
+            'seen' => 'required|string',
+        ]);
+        $beforeCount = $validated['choice'] === 'before_count';
+        // Read outside the transaction: the first plain read inside it must come after the locks.
+        $branchIds = UserBranch::getUserBranch();
+        [$family, $branchId] = $this->lockScope($id, $branchIds);
+
+        try {
+            return StockLock::during([$branchId], fn () => DB::transaction(function () use ($id, $branchIds, $family, $validated, $beforeCount) {
+                $stockOpname = $this->lockCount($id, $branchIds, $family);
+                if ($stockOpname->status === 'selesai') {
+                    return $this->refused('Stock Opname sudah difinalisasi.');
+                }
+
+                $sales = OpnameSalesReview::salesAfterCount($stockOpname);
+                $summary = OpnameSalesReview::summary(OpnameSalesReview::unanswered($stockOpname, $sales));
+                if (($summary['seen'] ?? null) !== $validated['seen']) {
+                    return $this->refused('Daftar penjualan setelah hitungan sudah berubah. Lihat lagi, lalu pilih kembali.');
+                }
+
+                OpnameSalesReview::answer($stockOpname, $sales, $beforeCount);
+                $quantity = OpnameSalesReview::quantityText($summary['qty']);
+                $this->saveReviewed($stockOpname, $beforeCount
+                    ? "Penjualan {$quantity} setelah hitungan: barang sudah keluar sebelum dihitung, selisih disesuaikan."
+                    : "Penjualan {$quantity} setelah hitungan: terjual setelah dihitung, selisih tetap.");
+
+                return response()->json(['success' => true, 'message' => 'Pilihan tersimpan.', 'data' => $stockOpname]);
+            }));
+        } catch (Exception $e) {
+            report($e);
+
+            return $this->failed($e, 'Gagal menyimpan pilihan');
+        }
+    }
+
     public function finalize($id)
     {
         if ($denied = $this->requireAccess('stock-opname.update')) {
@@ -667,60 +677,108 @@ class StockOpnameController extends Controller
 
         // Read outside the transaction: the first plain read inside it must come after the locks.
         $branchIds = UserBranch::getUserBranch();
-        $family = StockOpname::stockFamily(StockOpname::whereIn('branch_id', $branchIds)->findOrFail($id)->product_id);
+        [$family, $branchId] = $this->lockScope($id, $branchIds);
 
-        // Held from before the transaction until it ends; see App\Support\StockLock.
-        StockLock::lock(StockOpname::whereKey($id)->value('branch_id'));
+        // Held from before the transaction until it ends; see App\Support\StockLock. A refusal returns normally, so
+        // whatever it saved is committed: nothing, except the numbers corrected for cancelled sales.
         try {
-            DB::beginTransaction();
+            return StockLock::during([$branchId], fn () => DB::transaction(function () use ($id, $branchIds, $family) {
+                $stockOpname = $this->lockCount($id, $branchIds, $family);
 
-            DB::table('products')->where('id', $family[0])->lockForUpdate()->first();
-            $stockOpname = StockOpname::whereIn('branch_id', $branchIds)->lockForUpdate()->findOrFail($id);
+                if ($stockOpname->status === 'selesai') {
+                    return $this->refused('Stock Opname sudah difinalisasi.');
+                }
 
-            if ($stockOpname->status === 'selesai') {
-                DB::rollBack();
+                if ($stockOpname->isSuperseded($family)) {
+                    return $this->refused('Opname lain untuk stok ini sudah difinalisasi setelah draf ini dibuat, jadi selisihnya tidak boleh diterapkan lagi. '
+                        . 'Hapus draf ini, atau buat hitungan baru kalau stok masih berbeda.');
+                }
+
+                $sales = OpnameSalesReview::salesAfterCount($stockOpname);
+                if (OpnameSalesReview::releaseCancelled($stockOpname, $sales)) {
+                    $difference = OpnameSalesReview::quantityText($stockOpname->difference);
+                    $this->saveReviewed($stockOpname, "Penjualan yang dibatalkan dikembalikan ke stok sistem, selisih menjadi {$difference}.");
+
+                    return $this->refused("Ada penjualan yang dibatalkan, selisih berubah menjadi {$difference}. Periksa lalu Submit lagi.");
+                }
+                if (OpnameSalesReview::unanswered($stockOpname, $sales) !== []) {
+                    return $this->refused('Ada penjualan yang dicatat setelah barang dihitung. Buka detail opname dan pilih dulu apakah barangnya sudah keluar sebelum dihitung.');
+                }
+
+                // HPP is locked here. Read before the status changes, so this count is not part of its own average.
+                $productId = (int) $stockOpname->product_id;
+                $hpp = (int) round((float) (ProductHpp::ledger([$productId])[$productId] ?? 0));
+                if ($hpp !== 0) {
+                    $stockOpname->avg_price = $hpp;
+                }
+
+                // Finalizing approves the difference found when the shelf was counted. The system stock
+                // recorded then is not read again: sales and other movements made since the count stay
+                // in the ledger, and recomputing against today's stock would undo them.
+                $stockOpname->status = 'selesai';
+                $stockOpname->updated_by = Auth::user()->id_user;
+                $stockOpname->save();
+
                 return response()->json([
-                    'success' => false,
-                    'message' => 'Stock Opname sudah difinalisasi.'
-                ], 422);
-            }
-
-            if ($stockOpname->isSuperseded($family)) {
-                DB::rollBack();
-                return response()->json([
-                    'success' => false,
-                    'message' => 'Opname lain untuk stok ini sudah difinalisasi setelah draf ini dibuat, jadi selisihnya tidak boleh diterapkan lagi. '
-                        . 'Hapus draf ini, atau buat hitungan baru kalau stok masih berbeda.',
-                ], 422);
-            }
-
-            // Finalizing approves the difference found when the shelf was counted. The system stock
-            // recorded then is not read again: sales and other movements made since the count stay
-            // in the ledger, and recomputing against today's stock would undo them.
-            $stockOpname->status = 'selesai';
-            $stockOpname->updated_by = Auth::user()->id_user;
-            $stockOpname->save();
-
-            DB::commit();
-
-            return response()->json([
-                'success' => true,
-                'message' => 'Stock Opname berhasil difinalisasi.',
-                'data' => $stockOpname
-            ]);
+                    'success' => true,
+                    'message' => 'Stock Opname berhasil difinalisasi.',
+                    'data' => $stockOpname
+                ]);
+            }));
         } catch (Exception $e) {
-            DB::rollback();
-            if ($e instanceof \Symfony\Component\HttpKernel\Exception\HttpExceptionInterface
-                || $e instanceof \Illuminate\Database\Eloquent\ModelNotFoundException
-                || $e instanceof \Illuminate\Validation\ValidationException) {
-                throw $e;
-            }
-            return response()->json([
-                'success' => false,
-                'message' => 'Gagal melakukan finalisasi: ' . $e->getMessage()
-            ], 500);
-        } finally {
-            StockLock::release();
+            report($e);
+
+            return $this->failed($e, 'Gagal melakukan finalisasi');
         }
+    }
+
+    /** @return array{0: list<int>, 1: int} the count's stock family and branch, needed before the locks are taken */
+    private function lockScope($id, array $branchIds): array
+    {
+        $count = StockOpname::whereIn('branch_id', $branchIds)->findOrFail($id);
+
+        return [StockOpname::stockFamily($count->product_id), (int) $count->branch_id];
+    }
+
+    /** Call first inside the transaction. */
+    private function lockCount($id, array $branchIds, array $family): StockOpname
+    {
+        DB::table('products')->where('id', $family[0])->lockForUpdate()->first();
+
+        return StockOpname::whereIn('branch_id', $branchIds)->lockForUpdate()->findOrFail($id);
+    }
+
+    private function failed(Exception $e, string $message)
+    {
+        if ($e instanceof \Symfony\Component\HttpKernel\Exception\HttpExceptionInterface
+            || $e instanceof \Illuminate\Database\Eloquent\ModelNotFoundException
+            || $e instanceof \Illuminate\Validation\ValidationException) {
+            throw $e;
+        }
+
+        return response()->json(['success' => false, 'message' => $message . ': ' . $e->getMessage()], 500);
+    }
+
+    private function refused(string $message)
+    {
+        return response()->json(['success' => false, 'message' => $message], 422);
+    }
+
+    private function saveReviewed(StockOpname $stockOpname, string $note): void
+    {
+        $stockOpname->updated_by = Auth::user()->id_user;
+        $stockOpname->save();
+
+        DB::table('stock_opname_history')->insert([
+            'stock_opname_id' => $stockOpname->id,
+            'action' => 'UPDATE',
+            'note' => $note,
+            'real_stock' => $stockOpname->real_stock,
+            'difference' => $stockOpname->difference,
+            'details' => $stockOpname->details,
+            'created_by' => Auth::user()->id_user,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
     }
 }
