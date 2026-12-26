@@ -2,6 +2,7 @@
 
 namespace Modules\Report\Http\Controllers;
 
+use App\Support\PosBalancingRevenue;
 use App\Traits\HasAccessControl;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -89,6 +90,13 @@ class MobileReportController extends Controller
             $response['grand_total_laba_kotor'] = $this->rupiah($totals->revenue - $totals->hpp);
             $response['grand_total_koreksi_stock'] = $this->rupiah(-$totals->correction);
             $response['grand_total_laba_disesuaikan'] = $this->rupiah($totals->amount);
+            if ($type === 'profit') {
+                // Left out of this line-based report (it belongs to a sale, not a product); shown as a note.
+                $balancing = PosBalancingRevenue::salesInPeriod(
+                    $request->input('start_date', '1900-01-01'), $request->input('end_date', '2100-12-31'));
+                $this->scopeBranch($balancing, 'sale.branch_id', (string) ($request->input('branch_id') ?: 'all'));
+                $response['balancing_total'] = round((float) $balancing->sum('balancing.amount'), 2);
+            }
         }
 
         return response()->json($response);
