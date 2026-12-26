@@ -21,6 +21,7 @@ use Modules\Master\Entities\UserBranch;
 use Modules\Master\Support\ProductIcon;
 use App\Support\LedgerCache;
 use App\Support\LedgerSql;
+use App\Support\ProductHpp;
 use Yajra\DataTables\Facades\DataTables;
 
 class ProductController extends Controller
@@ -1914,7 +1915,7 @@ class ProductController extends Controller
             $rows = $rows->concat(
                 LedgerSql::stockFor($chunk)
                     ->whereIn('branch_id', $branchIds)
-                    ->select('id', 'name', 'stock_available', 'avg_hpp as hpp')
+                    ->select('id', 'name', 'stock_available')
                     ->get()
             );
             if ($rows->count() >= 20) {
@@ -1929,8 +1930,11 @@ class ProductController extends Controller
             ->whereIn('products.id', $rows->pluck('id'))
             ->pluck('product_units.abbreviation', 'products.id');
 
-        return $rows->map(function ($row) use ($units) {
+        $hpp = ProductHpp::current($rows->pluck('id'));
+
+        return $rows->map(function ($row) use ($units, $hpp) {
             $row->unit = $units[$row->id] ?? null;
+            $row->hpp = round((float) ($hpp[$row->id] ?? 0), 2);
 
             return $row;
         });

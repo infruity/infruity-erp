@@ -70,6 +70,7 @@
             <file>./tests/Feature/DocumentNumberTest.php</file>
             <file>./tests/Feature/RetiredStockEndpointsTest.php</file>
             <file>./tests/Feature/HppAdjustmentTest.php</file>
+            <file>./tests/Feature/CurrentHppInStockFormsTest.php</file>
             <file>./tests/Feature/HppAdjustmentWasteTest.php</file>
             <file>./tests/Feature/HppAdjustmentCancelTest.php</file>
         </testsuite>
