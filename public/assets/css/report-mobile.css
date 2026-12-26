@@ -784,3 +784,23 @@ body.erp-ui .report-mobile-history-search input:focus-visible { outline:0 !impor
 .report-mobile-page--loss .report-mobile-row { min-height:0; padding:16px 24px; border-top:1px solid #f3f4f6; border-bottom:0; }
 .report-mobile-page--loss .report-mobile-summary__label { gap:6px; }
 .report-mobile-page--loss .report-mobile-summary__info { display:inline-flex; width:24px; height:24px; align-items:center; justify-content:center; margin:0; color:#9ca3af; font-size:17px; line-height:1; }
+/* Compact mobile report lists, same density as Pesanan / Pengiriman. */
+@media (max-width:767.98px) {
+    .report-mobile-page .erp-mobile-search-shell { padding:10px 14px; }
+    .report-mobile-page .erp-mobile-search { height:36px; }
+    .report-mobile-page .report-mobile-row { min-height:46px; gap:1px; padding:10px 14px; }
+    .report-mobile-page .report-mobile-row__top, .report-mobile-page .report-mobile-row__meta { gap:10px; }
+    .report-mobile-page .report-mobile-row__title { font-size:11px; line-height:13px; }
+    .report-mobile-page .report-mobile-row__amount { font-size:10.5px; line-height:12px; }
+    .report-mobile-page .report-mobile-row__branch { font-size:10px; }
+    .report-mobile-page .report-mobile-row__meta { font-size:10px; line-height:12px; }
+    .report-mobile-page .report-mobile-row__meta strong { font-size:10.5px; line-height:12px; }
+    .report-mobile-page .report-mobile-row__stacked { gap:1px; }
+    .report-mobile-page .report-mobile-summary { padding:10px 14px !important; }
+    .report-mobile-page .report-mobile-summary__line { margin-bottom:4px; font-size:11px; }
+    .report-mobile-page .report-mobile-summary__line strong { font-size:11px; }
+    .report-mobile-page .report-mobile-summary__line:last-child strong, .report-mobile-page .report-mobile-summary__line:only-child strong { font-size:12px; }
+    .report-mobile-page .report-mobile-summary__line:last-child, .report-mobile-page .report-mobile-summary__line:only-child { font-size:12px; }
+    :is(.report-mobile-page--sales, .report-mobile-page--shipping, .report-mobile-page--asset, .report-mobile-page--loss) .report-mobile-summary__line, :is(.report-mobile-page--sales, .report-mobile-page--shipping, .report-mobile-page--asset, .report-mobile-page--loss) .report-mobile-summary__line strong { font-size:12px; }
+    .report-mobile-page .report-mobile-more { margin:10px auto 16px; padding:7px 14px; font-size:11px; }
+}

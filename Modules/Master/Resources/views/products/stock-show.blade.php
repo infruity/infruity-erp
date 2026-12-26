@@ -111,6 +111,23 @@
             .stock-detail-history-value:last-child { width:64px; }
             .stock-detail-load-more { padding:12px 16px 18px; }
             .stock-mobile-list { padding:0 16px; }
+            /* Compact mobile history, same density as Pesanan / Pengiriman. */
+            .stock-detail-view-header { padding:10px 14px 8px; }
+            .stock-detail-view-title p { margin-bottom:1px; font-size:10px; }
+            .stock-detail-view-title h2 { font-size:12px; }
+            .stock-detail-view-tab { min-height:24px; }
+            .stock-detail-view-filter { width:26px; height:26px; }
+            .stock-detail-table-heading { margin:0 14px 4px; padding:6px 10px; }
+            .stock-mobile-list { padding:0 14px; }
+            .stock-detail-history-row { padding:8px 10px; }
+            .stock-detail-history-main { gap:2px; }
+            .stock-detail-history-activity { gap:5px; font-size:11px; }
+            .stock-detail-history-direction { width:14px; height:14px; font-size:9px; }
+            .stock-detail-history-user { font-size:10px; }
+            .stock-detail-history-date { font-size:10px; }
+            .stock-detail-history-values { padding-top:1px; }
+            .stock-detail-history-value { font-size:10.5px; }
+            .stock-detail-history-unit { font-size:9px; }
             .stock-detail-scroll:has(.stock-detail-history-row:nth-child(6)):has(#stock-detail-load-more[hidden]) { display:flex; flex-direction:column; }
             .stock-detail-scroll:has(.stock-detail-history-row:nth-child(6)):has(#stock-detail-load-more[hidden]) .stock-mobile-list { display:flex; flex:1 0 auto; flex-direction:column; }
             .stock-detail-scroll:has(.stock-detail-history-row:nth-child(6)):has(#stock-detail-load-more[hidden]) .stock-mobile-list > .stock-detail-history-row { flex:1 0 auto; }

@@ -425,3 +425,13 @@ body.erp-ui [data-erp-filter-sheet][id="so-filter-sheet"][id="so-filter-sheet"][
 /* Hidden while closed, or it shows through the row's rounded corners; it stays until the row has slid back. */
 .so-swipe__delete { visibility:hidden; transition:visibility 0s .2s; }
 .so-swipe.is-open .so-swipe__delete { visibility:visible; transition:none; }
+/* Compact mobile list, same density as Pesanan / Pengiriman. */
+@media(max-width:767px) {
+    .stock-opname-page .erp-workspace-toolbar { padding:10px 14px; }
+    .stock-opname-page .erp-mobile-search { height:36px; }
+    .stock-opname-page .so-row { padding:8px 14px; }
+    .stock-opname-page .so-row__name { font-size:11px; line-height:13px; }
+    .stock-opname-page .so-row__time { font-size:10px; line-height:12px; margin-top:1px; }
+    .stock-opname-page .so-row__diff { font-size:10.5px; line-height:12px; }
+    .stock-opname-page .so-row__value { font-size:10px; line-height:12px; }
+}

@@ -47,3 +47,14 @@
 .production-list-page .erp-workspace-toolbar .erp-search,
 .production-list-page .erp-mobile-search { border-color:#868e98; }
 @media(max-width:767px) { .production-list-page .erp-mobile-search { border-color:rgba(229,231,235,.8); } }
+/* Compact mobile list, same density as Pesanan / Pengiriman. */
+@media(max-width:767px) {
+ .production-list-page .erp-workspace-toolbar { padding:10px 14px; }
+ .production-list-page .erp-mobile-search { height:36px; }
+ .production-list-page #production-table tbody tr { padding:10px 14px; gap:10px; }
+ .production-list-page .production-avatar { width:26px; height:26px; border-radius:8px; font-size:10px; line-height:1; }
+ .production-list-page .production-product { font-size:11px; line-height:13px; font-weight:600; }
+ .production-list-page .production-reference-time { font-size:10px; line-height:12px; }
+ .production-list-page #production-table .production-status { font-size:10px; line-height:13px; }
+ .production-list-page .production-qty { font-size:11px; line-height:13px; font-weight:700; }
+}

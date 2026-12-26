@@ -68,6 +68,7 @@
             .production-product { font-size:13px; }
             .production-sub { font-size:11px; }
             .production-qty { font-size:12px; }
+            .production-load-more { padding:8px 14px 12px; }
         }
     </style>
     <link rel="stylesheet" href="{{ asset('assets/css/production-list-reference.css') }}?v={{ filemtime(public_path('assets/css/production-list-reference.css')) }}">
