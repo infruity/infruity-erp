@@ -139,7 +139,8 @@ class Product extends Model
      */
     public function childProducts()
     {
-        return $this->hasMany(ProductChild::class, 'parent_id', 'id')->with('product');
+        // A link whose variant product no longer exists would render a nameless, Rp 0 variant row; skip it.
+        return $this->hasMany(ProductChild::class, 'parent_id', 'id')->whereHas('product')->with('product');
     }
 
     /**
