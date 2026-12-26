@@ -37,6 +37,11 @@ class SortirMobileFlowTest extends TestCase
         Schema::create('product_stock', function (Blueprint $t) {
             $t->integer('id'); $t->integer('branch_id'); $t->decimal('stock_available', 15, 2); $t->decimal('avg_hpp', 15, 2);
         });
+        // The form offers the ledger HPP; a product without ledger rows falls back to products.hpp.
+        Schema::create('product_child', function (Blueprint $t) { $t->integer('parent_id'); $t->integer('product_id'); });
+        Schema::create('product_hpp', function (Blueprint $t) {
+            $t->integer('product_id'); $t->integer('seq'); $t->decimal('hpp_berjalan', 20, 6);
+        });
         Schema::create('sortir_transaction', function (Blueprint $t) {
             $t->increments('id'); $t->string('uuid'); $t->string('invoice_number'); $t->integer('branch_id');
             $t->date('date'); $t->decimal('total', 15, 2); $t->string('status'); $t->integer('created_by'); $t->timestamps();
@@ -60,6 +65,7 @@ class SortirMobileFlowTest extends TestCase
             ['id' => 11, 'branch_id' => 1, 'stock_available' => 10, 'avg_hpp' => 5000],
             ['id' => 11, 'branch_id' => 2, 'stock_available' => 100, 'avg_hpp' => 7000],
         ]);
+        DB::table('product_hpp')->insert(['product_id' => 11, 'seq' => 1, 'hpp_berjalan' => 5000]);
         $user = new User(); $user->id_user = 7; $user->nm_user = 'Dimas'; $user->email = 'master@infruity.com';
         $this->actingAs($user);
         Route::post('/_test/sortir-save', [SortirController::class, 'saveTransaction']);

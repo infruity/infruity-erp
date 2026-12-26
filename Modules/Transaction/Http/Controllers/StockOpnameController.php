@@ -134,14 +134,15 @@ class StockOpnameController extends Controller
                     'message' => 'Stok produk tidak ditemukan.',
                 ], 404);
             }
-            $avg_price = $productStock->avg_hpp;
+            // Follows the ledger until Submit, which locks it.
+            $avg_price = (int) round((float) (ProductHpp::ledger([$validated['product_id']])[$validated['product_id']] ?? 0));
             $stockAvailable = $productStock->stock_available;
             $stock = new StockOpname();
             $stock->code = StockOpname::getOrderNumber();
             $stock->product_id = $validated['product_id'];
             $stock->date = $validated['date'];
             $stock->branch_id = $validated['branch_id'];
-            $stock->avg_price = $avg_price ?? 0;
+            $stock->avg_price = $avg_price;
             $stock->stock = $stockAvailable;
             $stock->real_stock = $validated['real_stock'];
             $stock->difference =  (Double)$validated['real_stock'] - (Double)$stockAvailable;

@@ -2,6 +2,7 @@
 
 namespace Modules\Transaction\Http\Controllers;
 
+use App\Support\ProductHpp;
 use App\Support\StockLock;
 use App\Support\Like;
 use Exception;
@@ -263,12 +264,14 @@ class SortirController extends Controller
             ->orderBy('name')->get();
         $stock = DB::table('product_stock')->where('branch_id', $data['branch_id'])
             ->whereIn('id', $products->pluck('id'))->get()->keyBy('id');
+        // The ledger HPP, which follows an HPP adjustment; product_stock.avg_hpp is a plain average of all stock rows.
+        $hpp = ProductHpp::current($products->pluck('id'));
 
-        return response()->json($products->map(function ($product) use ($stock, $ownQuantities) {
+        return response()->json($products->map(function ($product) use ($stock, $ownQuantities, $hpp) {
             $productStock = $stock->get($product->id);
             return ['id' => $product->id, 'name' => $product->name,
                 'unit' => ['abbreviation' => $product->unit->abbreviation ?? ''],
-                'hpp' => (float) ($productStock->avg_hpp ?? $product->hpp ?? 0),
+                'hpp' => round((float) ($hpp[$product->id] ?? 0), 2),
                 'stock_available' => (float) ($productStock->stock_available ?? 0)
                     + (float) ($ownQuantities[$product->id] ?? 0)];
         })->sort(function ($a, $b) {
