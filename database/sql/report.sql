@@ -4,10 +4,19 @@ SELECT
 	A.id AS pos_id,
 	A.created_at,
 	A.customer_id,
-	COALESCE(A.total,0) AS total,
+	-- Revenue leaves out the shipping inside the total (see PosDiscount::revenueSql).
+	GREATEST(COALESCE(A.total, 0) - GREATEST(COALESCE(A.ongkir, 0) - (CASE
+            WHEN COALESCE(A.ongkir_discount, 0) > 0
+                 AND (A.ongkir_discount_type = 'percent' OR (A.ongkir_discount_type IS NULL AND A.ongkir_discount <= 100))
+            THEN COALESCE(A.ongkir, 0) * A.ongkir_discount / 100
+            ELSE COALESCE(A.ongkir_discount, 0) END), 0), 0) AS total,
 	COALESCE(B.total,0) AS total_detail,
 	COALESCE(B.total_hpp,0) AS hpp,
-	(COALESCE(A.total,0) - COALESCE(B.total_hpp,0)) AS profit,
+	(GREATEST(COALESCE(A.total, 0) - GREATEST(COALESCE(A.ongkir, 0) - (CASE
+            WHEN COALESCE(A.ongkir_discount, 0) > 0
+                 AND (A.ongkir_discount_type = 'percent' OR (A.ongkir_discount_type IS NULL AND A.ongkir_discount <= 100))
+            THEN COALESCE(A.ongkir, 0) * A.ongkir_discount / 100
+            ELSE COALESCE(A.ongkir_discount, 0) END), 0), 0) - COALESCE(B.total_hpp,0)) AS profit,
 	C.name,
 	C.birth_of_date,
 	C.gender,
