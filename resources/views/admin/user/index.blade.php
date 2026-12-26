@@ -8,6 +8,9 @@
 
 @php
     $permissionDefinitions = config('constant.permissions', []);
+    if (! config('features.hpp_adjustment')) {
+        unset($permissionDefinitions['hpp-adjustment']);
+    }
     $accessGroupDefinitions = [
         ['label' => 'Master', 'icon' => 'ph-folder', 'iconBg' => 'bg-emerald-50', 'iconColor' => 'text-emerald-500', 'modules' => [
             ['key' => 'products', 'label' => 'Produk'], ['key' => 'category', 'label' => 'Kategori'],
@@ -23,6 +26,7 @@
         ['label' => 'Transaksi', 'icon' => 'ph-receipt', 'iconBg' => 'bg-amber-50', 'iconColor' => 'text-amber-500', 'modules' => [
             ['key' => 'wholesale', 'label' => 'Pengadaan'], ['key' => 'sortir', 'label' => 'Sortir Barang'],
             ['key' => 'transfer', 'label' => 'Pindah Stok'], ['key' => 'stock-opname', 'label' => 'Stok Opname'],
+            ['key' => 'hpp-adjustment', 'label' => 'Penyesuaian HPP'],
             ['key' => 'production', 'label' => 'Produksi'], ['key' => 'pos', 'label' => 'Kasir / POS'],
             ['key' => 'order-book', 'label' => 'Pesanan'], ['key' => 'delivery-order', 'label' => 'Pengiriman'],
             ['key' => 'expenditure', 'label' => 'Pengeluaran'], ['key' => 'receipt', 'label' => 'Resep'],

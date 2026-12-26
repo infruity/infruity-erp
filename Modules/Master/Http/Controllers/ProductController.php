@@ -426,6 +426,7 @@ class ProductController extends Controller
                 'opname' => ['stock_opname', 'id'],
             ];
             $query->where(function ($branchQuery) use ($branchId, $branchSources) {
+                $branchQuery->where('trx_type', 'penyesuaian_hpp'); // one HPP for all branches
                 foreach ($branchSources as $type => [$table, $idColumn]) {
                     $branchQuery->orWhere(function ($sourceQuery) use ($branchId, $type, $table, $idColumn) {
                         $sourceQuery->where('trx_type', $type)->whereExists(function ($exists) use ($branchId, $table, $idColumn) {
@@ -452,6 +453,7 @@ class ProductController extends Controller
             'produksi' => 'production',
             'opname' => 'stock_opname',
             'transfer' => 'transfer',
+            'penyesuaian_hpp' => 'hpp_adjustments',
         ];
         $creatorNames = [];
 

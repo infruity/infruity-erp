@@ -22,6 +22,7 @@ class ErpMobileAction
         [['transfer-pengirim.index'], 'transfer-pengirim.create', 'transfer-pengirim.create'],
         [['transfer-penerima.index'], 'transfer-pengirim.create', 'transfer-pengirim.create'],
         [['stock-opname.index'], null, 'stock-opname.create'],
+        [['hpp-adjustment.index'], 'hpp-adjustment.create', 'hpp-adjustment.store'],
         [['production.index'], 'production.create', 'production.create'],
         [['delivery-order'], 'pos.create', 'pos.create'],
         [['pos.index'], 'pos.create', 'pos.create'],
@@ -88,6 +89,11 @@ class ErpMobileAction
         foreach (self::CREATE_PAGES as [$patterns, $route, $permission]) {
             if (! $request->routeIs($patterns)) {
                 continue;
+            }
+
+            // Penyesuaian HPP is for the master account only, whatever the permission says.
+            if ($route === 'hpp-adjustment.create' && ! (config('features.hpp_adjustment') && RoleMenu::isMasterAccount())) {
+                return null;
             }
 
             return $route && check_access($permission) ? route($route) : null;
