@@ -46,7 +46,10 @@ class LedgerSql
         )));
 
         $filter = 'b.product_id IN (' . self::list($members) . ') AND COALESCE(pc.parent_id, b.product_id) IN (' . self::list($ids) . ') AND';
-        $sql = str_replace('/*:ledger_filter*/', $filter, self::body('product_hpp'));
+        $sql = strtr(self::body('product_hpp'), [
+            '/*:ledger_filter*/' => $filter,
+            '/*:adjustment_filter*/' => 'i.product_id IN (' . self::list($ids) . ') AND',
+        ]);
 
         return ProductHppRunning::query()->fromRaw('(' . $sql . ') as product_hpp');
     }

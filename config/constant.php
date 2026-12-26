@@ -208,6 +208,13 @@ return [
             'label' => 'Penyesuaian Stok',
             'actions' => $resourceActions('Penyesuaian Stok', [], ['show']),
         ],
+        'hpp-adjustment' => [
+            'label' => 'Penyesuaian HPP',
+            'actions' => [
+                'index' => 'Lihat Penyesuaian HPP',
+                'store' => 'Simpan Penyesuaian HPP',
+            ],
+        ],
         'stock-out-type' => [
             'label' => 'Tipe Stok Keluar',
             'actions' => $resourceActions('Tipe Stok Keluar', [], ['show']),

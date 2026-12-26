@@ -10,6 +10,9 @@
 --     HPP, so the HPP does not move.
 --   * Any out: valued at the current HPP. Penjualan is COGS, barang buang and
 --     stok keluar are losses, bahan produksi moves into the finished product.
+--   * Penyesuaian HPP (posted): no qty moves, the HPP is set to the new value
+--     and aset = saldo x HPP. The change is booked as nilai masuk or keluar.
+--     Earlier rows keep their values. Same timestamp: after everything else.
 --   * At saldo 0 the HPP keeps its last value. It is never negative or NULL.
 --   * Same timestamp: pengadaan first, then other inflows, opname, outflows.
 --     Remaining ties are broken by transaction, variant and qty, so the
@@ -56,6 +59,23 @@ WITH RECURSIVE ledger AS (
     WHERE /*:ledger_filter*/ b.product_id IS NOT NULL
         AND b.product_id <> 0
         AND b.quantity <> 0
+
+    UNION ALL
+
+    SELECT
+        i.product_id,
+        a.created_at,
+        CAST(0 AS DECIMAL(30, 6)),
+        CAST(i.new_hpp AS DECIMAL(30, 6)),
+        a.id,
+        'penyesuaian_hpp',
+        'hpp-adjustment',
+        a.code,
+        i.product_id
+    FROM hpp_adjustments a
+    JOIN hpp_adjustment_items i ON i.hpp_adjustment_id = a.id
+    -- Second marker of App\Support\LedgerSql.
+    WHERE /*:adjustment_filter*/ a.status = 'posted'
 ),
 
 ordered AS (
@@ -66,6 +86,7 @@ ordered AS (
             ORDER BY
                 l.created_at,
                 CASE
+                    WHEN l.trx_type = 'penyesuaian_hpp' THEN 5
                     WHEN l.trx_type = 'pengadaan' THEN 1
                     WHEN l.qty_signed > 0 AND l.trx_type <> 'opname' THEN 2
                     WHEN l.trx_type = 'opname' THEN 3
@@ -109,6 +130,7 @@ running AS (
         CAST(
             CASE
                 WHEN r.saldo + t.qty_signed <= 0 THEN 0
+                WHEN t.trx_type = 'penyesuaian_hpp' THEN r.saldo * t.price
                 WHEN t.qty_signed > 0 AND r.saldo < 0
                     THEN (r.saldo + t.qty_signed) * (
                         CASE
@@ -130,6 +152,7 @@ running AS (
         -- hpp
         CAST(
             CASE
+                WHEN t.trx_type = 'penyesuaian_hpp' THEN t.price
                 WHEN t.qty_signed < 0 THEN r.hpp
                 WHEN r.saldo + t.qty_signed > 0 AND r.saldo < 0
                     THEN (
@@ -153,6 +176,7 @@ running AS (
         -- harga_satuan: unit value this row moved stock at
         CAST(
             CASE
+                WHEN t.trx_type = 'penyesuaian_hpp' THEN t.price
                 WHEN t.qty_signed < 0 THEN r.hpp
                 WHEN t.trx_type IN ('pengadaan', 'produksi') THEN t.price
                 WHEN r.hpp > 0 THEN r.hpp
@@ -163,6 +187,8 @@ running AS (
         -- nilai_masuk
         CAST(
             CASE
+                WHEN t.trx_type = 'penyesuaian_hpp'
+                    THEN GREATEST(0, GREATEST(r.saldo, 0) * t.price - r.aset)
                 WHEN t.qty_signed > 0 THEN t.qty_signed * (
                     CASE
                         WHEN t.trx_type IN ('pengadaan', 'produksi') THEN t.price
@@ -177,6 +203,8 @@ running AS (
         -- rounding never leaves value behind at saldo 0.
         CAST(
             CASE
+                WHEN t.trx_type = 'penyesuaian_hpp'
+                    THEN GREATEST(0, r.aset - GREATEST(r.saldo, 0) * t.price)
                 WHEN t.qty_signed >= 0 THEN 0
                 WHEN r.saldo > 0 AND r.saldo + t.qty_signed = 0 THEN r.aset
                 ELSE -t.qty_signed * r.hpp
@@ -200,7 +228,7 @@ running AS (
 SELECT
     o.product_id,
     o.rn AS seq,
-    CASE WHEN o.qty_signed > 0 THEN '+' ELSE '-' END AS type,
+    CASE WHEN o.trx_type = 'penyesuaian_hpp' THEN '=' WHEN o.qty_signed > 0 THEN '+' ELSE '-' END AS type,
     CASE o.trx_type
         WHEN 'pengadaan' THEN 'PENGADAAN'
         WHEN 'produksi' THEN 'PRODUKSI'
@@ -210,6 +238,7 @@ SELECT
         WHEN 'stok_keluar' THEN 'STOK KELUAR'
         WHEN 'stok_masuk' THEN 'STOK MASUK'
         WHEN 'opname' THEN 'OPNAME'
+        WHEN 'penyesuaian_hpp' THEN 'PENYESUAIAN HPP'
         WHEN 'transfer' THEN IF(o.qty_signed > 0, 'TRANSFER MASUK', 'TRANSFER KELUAR')
         ELSE UPPER(o.trx_type)
     END AS remarks,

@@ -6,10 +6,15 @@
     $productionCreateHeader = request()->routeIs('production.create', 'production.edit') || (request()->routeIs('production.detail') && request()->boolean('view'));
     $posCreateHeader = request()->routeIs('pos.create');
     $orderBookFormHeader = request()->routeIs('order-book.create', 'order-book.edit');
+    $hppFormHeader = request()->routeIs('hpp-adjustment.create', 'hpp-adjustment.edit');
     $notaFormHeader = request()->routeIs('setting-nota.index') && request()->filled('cabang_filter');
-    $transactionFormHeader = $productionCreateHeader || $posCreateHeader || $orderBookFormHeader || $transferFormHeader || $sortirFormHeader || $arusKasFormHeader || request()->routeIs('wholesale.create', 'wholesale.edit', 'wholesale.show', 'wholesale-show');
+    $transactionFormHeader = $productionCreateHeader || $posCreateHeader || $orderBookFormHeader || $transferFormHeader || $sortirFormHeader || $arusKasFormHeader || $hppFormHeader || request()->routeIs('wholesale.create', 'wholesale.edit', 'wholesale.show', 'wholesale-show');
     $transactionBackRoute = $posCreateHeader ? 'pos.index' : ($arusKasFormHeader ? 'arus-kas.index' : ($transferFormHeader ? request()->segment(1) . '.index' : ($sortirFormHeader ? 'sortir.index' : 'wholesale.index')));
     $transactionBackLabel = $posCreateHeader ? 'Kembali ke Kasir / POS' : ($arusKasFormHeader ? 'Kembali ke Arus Kas' : ($transferFormHeader ? 'Kembali ke Pindah Stok' : ($sortirFormHeader ? 'Kembali ke Sortir Barang' : 'Kembali ke Pengadaan')));
+    if ($hppFormHeader) {
+        $transactionBackRoute = 'hpp-adjustment.index';
+        $transactionBackLabel = 'Kembali ke Penyesuaian HPP';
+    }
     if ($notaFormHeader) {
         $transactionBackRoute = 'setting-nota.index';
         $transactionBackLabel = 'Kembali ke daftar cabang';
@@ -58,7 +63,7 @@
 
 <header class="erp-topbar-mobile {{ $transactionFormHeader ? 'erp-topbar-mobile--transaction-form' : '' }}">
     @if ($mobileBackHeader)
-        <a href="{{ $posPaymentHeader ? $posPaymentBack : route($mobileBackRoute) }}" aria-label="{{ $posPaymentHeader ? 'Kembali' : $mobileBackLabel }}" class="erp-topbar-mobile__button" @if ($posCreateHeader) data-pos-create-back @endif>
+        <a href="{{ $posPaymentHeader ? $posPaymentBack : route($mobileBackRoute) }}" aria-label="{{ $posPaymentHeader ? 'Kembali' : $mobileBackLabel }}" class="erp-topbar-mobile__button" @if ($posCreateHeader || $hppFormHeader) data-pos-create-back @endif>
             <i class="ph-bold ph-caret-left" aria-hidden="true"></i>
         </a>
     @else
