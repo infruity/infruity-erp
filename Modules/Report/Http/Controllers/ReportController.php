@@ -1167,6 +1167,7 @@ class ReportController extends Controller
             )
             ->join('sortir_transaction', 'sortir_transaction_detail.sortir_id', '=', 'sortir_transaction.id')
             ->leftJoin('product_child', 'sortir_transaction_detail.product_id', '=', 'product_child.product_id')
+            ->join('products as report_root', 'report_root.id', '=', DB::raw('COALESCE(product_child.parent_id, sortir_transaction_detail.product_id)'))
             ->whereBetween('sortir_transaction.date', [$startDate, $endDate]);
 
         if ($branchId !== 'all') {
@@ -1174,13 +1175,15 @@ class ReportController extends Controller
             else $sortirQuery->where('sortir_transaction.branch_id', $branchId);
         }
         $this->scopeReportBranch($sortirQuery, $request, 'sortir_transaction.branch_id');
+        $this->applyReportSearch($sortirQuery, $request, ['report_root.name'], 'sortir_transaction.date');
         $sortirQuery->groupBy(DB::raw('COALESCE(product_child.parent_id, sortir_transaction_detail.product_id)'));
 
         $opnameQuery = \Modules\Transaction\Entities\StockOpname::select(
                 DB::raw('COALESCE(product_child.parent_id, stock_opname.product_id) as product_id'),
-                DB::raw('SUM(stock_opname.difference * COALESCE(stock_opname.hpp, stock_opname.avg_price, 0)) AS opname_value')
+                DB::raw('SUM(stock_opname.difference * stock_opname.avg_price) AS opname_value')
             )
             ->leftJoin('product_child', 'stock_opname.product_id', '=', 'product_child.product_id')
+            ->join('products as report_root', 'report_root.id', '=', DB::raw('COALESCE(product_child.parent_id, stock_opname.product_id)'))
             ->whereBetween('stock_opname.date', [$startDate, $endDate])
             ->where('stock_opname.status', 'selesai');
         
@@ -1189,6 +1192,7 @@ class ReportController extends Controller
             else $opnameQuery->where('stock_opname.branch_id', $branchId);
         }
         $this->scopeReportBranch($opnameQuery, $request, 'stock_opname.branch_id');
+        $this->applyReportSearch($opnameQuery, $request, ['report_root.name'], 'stock_opname.date');
         $opnameQuery->groupBy(DB::raw('COALESCE(product_child.parent_id, stock_opname.product_id)'));
 
         $data = DB::table('products')
@@ -1214,7 +1218,10 @@ class ReportController extends Controller
                 $join->on('products.id', '=', 'opn.product_id');
             })
             ->whereNull('product_child.product_id') // Exclude products that are children
-            ->whereNotNull('pos.product_id');
+            // A product with only waste or a count belongs here too, as in MobileReportController.
+            ->where(fn ($query) => $query->whereNotNull('pos.product_id')
+                ->orWhereNotNull('srt.product_id')
+                ->orWhereNotNull('opn.product_id'));
 
         $data->orderByDesc('laba_disesuaikan');
 
@@ -1326,7 +1333,7 @@ class ReportController extends Controller
             'stock_opname.branch_id as branch_id',
             'stock_opname.code as invoice',
             \DB::raw('0 AS laba_kotor'),
-            \DB::raw('-(stock_opname.difference * COALESCE(stock_opname.hpp, stock_opname.avg_price, 0)) AS koreksi_stock'),
+            \DB::raw('-(stock_opname.difference * stock_opname.avg_price) AS koreksi_stock'),
             \DB::raw('"Stock Opname" as type')
         )
             ->whereIn('stock_opname.product_id', $productIds)
