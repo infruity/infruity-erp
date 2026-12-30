@@ -170,13 +170,16 @@ for (const mode of ['paid', 'unpaid', 'paid-unavailable']) {
         assert.equal(input.readOnly, paid);
         assert.equal(h.node('[data-delivery-order-payment-amount-label]').hidden, paid);
         assert.equal(input['aria-label'], paid ? 'Pembayaran sudah tercatat' : 'Nominal pembayaran yang diterima');
-        assert.equal(input.value, paid ? (billing.available ? '180.000' : '') : '80.000', 'unpaid starts at the remaining amount, as on the reference');
+        assert.equal(input.value, paid && billing.available ? '180.000' : '', 'an unpaid bill is never prefilled');
         assert.equal(input.placeholder, mode === 'paid-unavailable' ? 'Belum tersedia' : 'Masukkan nominal');
         assert.equal(h.node('.delivery-order-billing-summary').hidden, paid);
         assert.equal(h.node('[data-delivery-order-payment-amount-label]').textContent, paid ? 'Pembayaran sudah tercatat' : 'Uang diterima saat ini');
         assert.equal(balance.hidden, !billing.available);
         assert.equal(submit.textContent, paid ? 'Terima Barang' : 'Bayar');
         if (!paid) {
+            submit.handlers.click();
+            assert.equal(h.requests.length, 0, 'one tap records no payment');
+            assert.equal(h.node('[data-delivery-order-payment-balance-value]').textContent, 'Rp 80.000', 'the whole bill is still owed');
             input.value = '';
             input.handlers.input({ currentTarget: input });
             submit.handlers.click();

@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use Carbon\Carbon;
 use Modules\Master\Entities\Product;
 use Modules\Pos\Entities\PosDetailModel;
 use Modules\Pos\Entities\PosModel;
@@ -23,8 +24,22 @@ class PosSettlement
     public const UNPAID = ['draft', 'temp', 'pending'];
 
     /**
+     * The date the cashier picked in Tanggal Transaksi, or null when the form's default was left alone: a default date
+     * is the day the draft was saved, and created_at is that moment until the sale is paid.
+     */
+    public static function pickedDate(PosModel $pos): ?string
+    {
+        if (! $pos->date || ! $pos->created_at) {
+            return null;
+        }
+        $date = Carbon::parse($pos->date)->toDateString();
+
+        return $date === $pos->created_at->toDateString() ? null : $date;
+    }
+
+    /**
      * Call while the sale is still unpaid in the database (so the ledger does not count it yet), inside the payment's
-     * transaction. Sets $pos->created_at but leaves saving the sale, with its new status, to the caller.
+     * transaction. Sets $pos->created_at and date but leaves saving the sale, with its new status, to the caller.
      */
     public static function settle(PosModel $pos): void
     {
@@ -92,6 +107,10 @@ class PosSettlement
             ])->save();
         }
 
+        // Asked before created_at moves. A date nobody picked follows the money and the stock to today.
+        if (self::pickedDate($pos) === null) {
+            $pos->date = $now->toDateString();
+        }
         // The sale sorts after the production that made its juice.
         $pos->created_at = $productions->isEmpty() ? $now : $now->copy()->addSecond();
 

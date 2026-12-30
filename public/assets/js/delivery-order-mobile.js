@@ -355,7 +355,8 @@
         // The history lines only matter once something was paid or discounted; a first payment shows just the totals.
         if (summary) summary.hidden = paid || (activeOrder.billing.available && activeOrder.billing.previousPaid === 0 && activeOrder.billing.voucher === 0);
         if (input) {
-            input.value = paid && activeOrder.billing.available ? new Intl.NumberFormat('id-ID', { maximumFractionDigits: 2 }).format(activeOrder.billing.previousPaid) : (ready && !paid ? new Intl.NumberFormat('id-ID', { maximumFractionDigits: 2 }).format(activeOrder.billing.remaining) : '');
+            // Empty until the money is typed: a prefilled bill recorded a cash payment with one tap.
+            input.value = paid && activeOrder.billing.available ? new Intl.NumberFormat('id-ID', { maximumFractionDigits: 2 }).format(activeOrder.billing.previousPaid) : '';
             input.readOnly = paid;
             input.placeholder = paid && !activeOrder.billing.available ? 'Belum tersedia' : 'Masukkan nominal';
             input.disabled = !ready;
@@ -374,10 +375,10 @@
         if (back) back.disabled = false;
         if (submit) submit.disabled = !ready;
         if (!ready) showPaymentError(modal, 'Rincian pembayaran belum dapat dipastikan. Periksa pembayaran melalui POS.');
-        updatePaymentBalance(modal, ready && !paid ? activeOrder.billing.remaining : null);
+        updatePaymentBalance(modal, null);
         const body = modal.querySelector('.delivery-order-payment-step__body');
         if (body) body.scrollTop = 0;
-        // The prefilled amount stays formatted (52.000) like the reference, so the panel takes focus instead of the input.
+        // The panel takes focus, not the input: a keyboard opening at once would cover the bill.
         const focus = paid ? submit : ready ? modal.querySelector('.delivery-order-detail-modal__panel') : back;
         focus?.focus({ preventScroll: true });
         focus?.scrollIntoView({ block: 'nearest' });
