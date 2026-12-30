@@ -227,6 +227,18 @@
                 // Add listener for date and invoice (though invoice is read-only)
                 $('input[name="date"], textarea[name="note"], input[name="ongkir_date"], input[name="ongkir_time"]').on(
                     'change input', () => this.autoSaveDraft());
+
+                const defaultDate = document.querySelector('input[name="date"][data-follows-today]');
+                setInterval(() => this.followToday(defaultDate), 60000);
+                document.addEventListener('visibilitychange', () => this.followToday(defaultDate));
+            },
+
+            // A till left open past midnight: a Tanggal Transaksi nobody picked follows the day.
+            followToday(input, now) {
+                if (!input || input.value !== input.defaultValue) return;
+                const today = now || new Date();
+                const pad = number => String(number).padStart(2, '0');
+                input.value = input.defaultValue = `${today.getFullYear()}-${pad(today.getMonth() + 1)}-${pad(today.getDate())}`;
             },
 
             setMinimalPurchase(value) {
@@ -2836,6 +2848,16 @@
                 this.parcel = [];
                 this.jus = [];
 
+                // A production is not linked to its line. Stock is used up by the first lines of a juice, so the
+                // productions belong to its last lines.
+                const byId = (a, b) => a.id - b.id;
+                const unmatched = [...(transactionData.productions || [])].sort(byId);
+                const productionOfLine = new Map();
+                detail.filter(line => line.type == 'jus').sort(byId).reverse().forEach(line => {
+                    const index = unmatched.map(p => p.product_id).lastIndexOf(line.product_id);
+                    if (index !== -1) productionOfLine.set(line, unmatched.splice(index, 1)[0]);
+                });
+
                 // Load existing cart items
                 detail.map(item => {
                     let id = item.product_id;
@@ -2925,7 +2947,7 @@
                     }
 
                     if (item.type == 'jus') {
-                        let prod = transactionData.productions ? transactionData.productions.find(p => p.product_id === item.product_id) : null;
+                        let prod = productionOfLine.get(item);
                         let receiptProducts = [];
                         let receiptProductsQty = [];
                         let receiptProductsText = [];
@@ -2937,7 +2959,8 @@
                             if (details) {
                                 details.forEach(d => {
                                     receiptProducts.push(d.product_id);
-                                    let qtyPerUnit = d.quantity / (item.quantity > 0 ? item.quantity : 1);
+                                    // Per glass made: the glasses taken from stock used no ingredients.
+                                    let qtyPerUnit = d.quantity / (prod.quantity > 0 ? prod.quantity : 1);
                                     receiptProductsQty.push(qtyPerUnit);
                                     receiptProductsText.push(d.products ? d.products.name : ('Bahan ' + d.product_id));
                                     receiptProductsOriginalStock.push(d.products && d.products.get_stock ? (parseFloat(d.products.get_stock.stock_available) || 0) : 0);

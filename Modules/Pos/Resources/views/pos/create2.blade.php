@@ -171,7 +171,8 @@
                         </div>
                         <div class="mb-3">
                             <label class="form-label" for="pos_date">Tanggal Transaksi</label>
-                            <input type="date" class="form-control" id="pos_date" name="date" value="{{ date('Y-m-d') }}">
+                            @php $pickedDate = isset($data) ? \App\Support\PosSettlement::pickedDate($data) : null; @endphp
+                            <input type="date" class="form-control" id="pos_date" name="date" value="{{ $pickedDate ?? date('Y-m-d') }}"@if (! $pickedDate) data-follows-today @endif>
                         </div>
                         <div>
                             <label class="form-label" for="invoice_number">Nomor Faktur</label>
