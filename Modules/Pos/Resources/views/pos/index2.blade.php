@@ -353,7 +353,7 @@
                 pageLength: POS_PAGE_STEP,
                 processing: true,
                 serverSide: true,
-                ordering: false, // The server always returns newest transactions first.
+                ordering: false, // The server returns Pending notes first, then newest transactions first.
                 ajax: {
                     url: "{{ route('pos-data') }}",
                     data: function(d) {
