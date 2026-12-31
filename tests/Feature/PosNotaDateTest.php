@@ -66,6 +66,34 @@ class PosNotaDateTest extends TestCase
         $this->assertSame($picked, $this->dateOf($pos));
     }
 
+    public function test_processing_an_order_fills_in_the_date_it_is_for(): void
+    {
+        $tomorrow = now()->addDay()->toDateString();
+
+        $this->get('/order-book/' . $this->orderFor($tomorrow) . '/order')->assertOk()
+            ->assertSee('name="date" value="' . $tomorrow . '"', false);
+    }
+
+    public function test_processing_a_late_order_does_not_backdate_it(): void
+    {
+        $this->get('/order-book/' . $this->orderFor(now()->subDay()->toDateString()) . '/order')->assertOk()
+            ->assertSee('name="date" value="' . now()->toDateString() . '"', false);
+    }
+
+    private function orderFor(string $date): int
+    {
+        DB::table('user_branch')->insert(['user_id' => auth()->id(), 'branch_id' => $this->branch]);
+
+        return DB::table('order_book')->insertGetId([
+            'invoice_number' => 'ORD' . random_int(100000, 999999),
+            'branch_id' => $this->branch,
+            'date' => $date,
+            'status' => 'process',
+            'created_by' => auth()->id(),
+            'created_at' => now(),
+        ]);
+    }
+
     public function test_the_reopened_form_shows_today_for_an_untouched_date(): void
     {
         $pos = $this->savedDaysAgo(2);

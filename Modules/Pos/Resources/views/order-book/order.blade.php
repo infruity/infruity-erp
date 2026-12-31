@@ -192,7 +192,8 @@
                         </div>
                         <div class="mb-3">
                             <label class="form-label" for="pos_date">Tanggal Transaksi</label>
-                            <input type="date" class="form-control" id="pos_date" name="date" value="{{ date('Y-m-d') }}">
+                            {{-- The order's date when it is still ahead; a passed one falls back to today, so no sale is backdated. --}}
+                            <input type="date" class="form-control" id="pos_date" name="date" value="{{ max(substr((string) $order->date, 0, 10), date('Y-m-d')) }}">
                         </div>
                         <div>
                             <label class="form-label" for="invoice_number">Nomor Faktur</label>
