@@ -358,7 +358,7 @@
             // Empty until the money is typed: a prefilled bill recorded a cash payment with one tap.
             input.value = paid && activeOrder.billing.available ? new Intl.NumberFormat('id-ID', { maximumFractionDigits: 2 }).format(activeOrder.billing.previousPaid) : '';
             input.readOnly = paid;
-            input.placeholder = paid && !activeOrder.billing.available ? 'Belum tersedia' : 'Masukkan nominal';
+            input.placeholder = paid && !activeOrder.billing.available ? 'Belum tersedia' : 'Isi nominal';
             input.disabled = !ready;
             input.removeAttribute('aria-invalid');
         }

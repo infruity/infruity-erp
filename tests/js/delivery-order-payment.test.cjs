@@ -171,7 +171,7 @@ for (const mode of ['paid', 'unpaid', 'paid-unavailable']) {
         assert.equal(h.node('[data-delivery-order-payment-amount-label]').hidden, paid);
         assert.equal(input['aria-label'], paid ? 'Pembayaran sudah tercatat' : 'Nominal pembayaran yang diterima');
         assert.equal(input.value, paid && billing.available ? '180.000' : '', 'an unpaid bill is never prefilled');
-        assert.equal(input.placeholder, mode === 'paid-unavailable' ? 'Belum tersedia' : 'Masukkan nominal');
+        assert.equal(input.placeholder, mode === 'paid-unavailable' ? 'Belum tersedia' : 'Isi nominal');
         assert.equal(h.node('.delivery-order-billing-summary').hidden, paid);
         assert.equal(h.node('[data-delivery-order-payment-amount-label]').textContent, paid ? 'Pembayaran sudah tercatat' : 'Uang diterima saat ini');
         assert.equal(balance.hidden, !billing.available);
