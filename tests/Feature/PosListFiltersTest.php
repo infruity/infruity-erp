@@ -192,6 +192,20 @@ final class PosListFiltersTest extends TestCase
         $this->getJson('/_test/pos-data?detail_id[]=1')->assertUnprocessable();
     }
 
+    public function test_pending_notes_are_listed_first_whatever_their_date(): void
+    {
+        DB::table('pos_transaction')->where('id', 1)->update(['date' => '2026-11-05']); // a newer paid note
+        DB::table('pos_transaction')->where('id', 4)->update(['date' => '2026-10-01']); // an old Pending note
+
+        $order = array_map(function (array $row) {
+            preg_match('#/show/(\d+)#', $row['name'], $match);
+
+            return (int) $match[1];
+        }, $this->fetch());
+
+        $this->assertSame([5, 4, 1], array_slice($order, 0, 3));
+    }
+
     public function test_status_chips_match_the_labels_the_rows_render(): void
     {
         $this->assertSame([1, 2, 3, 4, 5, 7], $this->ids());

@@ -1681,7 +1681,10 @@ class PosController extends Controller
         if ($request->start_date && $request->end_date) {
             $query->whereBetween('date', [$request->start_date, $request->end_date]);
         }
-        $data = $query->orderBy('date', 'DESC')->orderBy('created_at', 'DESC');
+        // Pending notes stay on top, however old, so they are not forgotten.
+        $unpaid = implode(',', array_fill(0, count(PosSettlement::UNPAID), '?'));
+        $data = $query->orderByRaw("case when status in ({$unpaid}) then 0 else 1 end", PosSettlement::UNPAID)
+            ->orderBy('date', 'DESC')->orderBy('created_at', 'DESC');
         // dd($data);
         return DataTables::of($data)
             ->filter(function ($q) use ($request) {
