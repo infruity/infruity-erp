@@ -289,7 +289,7 @@
                     <span class="delivery-order-payment-step__icon" aria-hidden="true"><i class="ph-duotone ph-money"></i></span>
                     <label class="delivery-order-payment-step__input-wrap">
                         <span class="delivery-order-payment-step__prefix" aria-hidden="true">Rp</span>
-                        <input id="delivery-order-received-amount" type="text" inputmode="numeric" autocomplete="off" class="delivery-order-payment-step__input" data-delivery-order-payment-amount aria-label="Nominal pembayaran yang diterima" placeholder="Masukkan nominal">
+                        <input id="delivery-order-received-amount" type="text" inputmode="numeric" autocomplete="off" class="delivery-order-payment-step__input" data-delivery-order-payment-amount aria-label="Nominal pembayaran yang diterima" placeholder="Isi nominal">
                     </label>
                 </div>
                 <div class="delivery-order-payment-step__balance" data-delivery-order-payment-balance hidden data-state="paid" aria-live="polite">
